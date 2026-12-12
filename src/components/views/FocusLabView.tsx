@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useFocus } from '../../context/FocusContext';
 import { useApp } from '../../context/AppContext';
 import { TimerDisplay } from '../focus/TimerDisplay';
@@ -6,19 +7,21 @@ import { SessionBuilder } from '../focus/SessionBuilder';
 import { AudioLabSection } from '../focus/AudioLabSection';
 import { FocusHistoryView } from '../focus/FocusHistoryView';
 import { CompactAudioPlayer } from '../focus/CompactAudioPlayer';
+import { LofiLiveStreamPlayer } from '../focus/LofiLiveStreamPlayer';
 import { FocusEnvironmentModal } from '../focus/FocusEnvironmentModal';
 import { SessionReviewModal } from '../focus/SessionReviewModal';
+import { AnimatedTabs, MotionEffect } from '../animate-ui/MotionPrimitives';
+import { getCircadianPhase } from '../../utils/cognitiveEngine';
+import { getCurrentTimeMinutes } from '../../utils/dateUtils';
 import {
   Crosshair,
   Sliders,
   Music,
   BarChart2,
   Maximize2,
-  Volume2,
-  VolumeX,
   Bell,
   BellOff,
-  Sparkles,
+  AudioLines,
 } from 'lucide-react';
 
 export const FocusLabView: React.FC = () => {
@@ -30,22 +33,24 @@ export const FocusLabView: React.FC = () => {
     resumeSession,
     resetSession,
     skipBlock,
-    togglePlayAudio,
     nextTrack,
-    muted,
     toggleMuteAudio,
     browserNotifications,
     requestNotificationPermission,
   } = useFocus();
 
-  const { whiteRoomMode } = useApp();
+  const { whiteRoomMode, settings } = useApp();
 
   type TabType = 'TIMER' | 'PRESETS' | 'AUDIO' | 'HISTORY';
   const [activeTab, setActiveTab] = useState<TabType>('TIMER');
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
 
-  // Focus Lab keyboard shortcut listeners:
-  // Space (Pause/Resume), R (Reset), S (Skip), F (Environment), M (Mute), N (Next track), Esc (Exit Env)
+  const circadian = useMemo(
+    () => getCircadianPhase(settings.wakeTime, settings.sleepTime, getCurrentTimeMinutes()),
+    [settings.wakeTime, settings.sleepTime]
+  );
+
+  // Focus Lab keyboard shortcut listeners
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) {
@@ -105,142 +110,133 @@ export const FocusLabView: React.FC = () => {
   ]);
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12 font-mono">
-      {/* Top Focus Lab Header Banner */}
-      <div className={`p-4 sm:p-5 rounded-xl border flex flex-wrap items-center justify-between gap-4 transition-colors ${
-        whiteRoomMode
-          ? 'bg-black border-neutral-800'
-          : 'bg-[#090b14] border-slate-800'
-      }`}>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-violet-950/80 border border-violet-500/80 flex items-center justify-center text-violet-300">
-            <Crosshair className="w-5 h-5" />
-          </div>
+    <div className="space-y-6 max-w-6xl mx-auto pb-12">
+      {/* Clean Header */}
+      <MotionEffect delay={0}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="text-sm sm:text-base font-bold text-white tracking-widest flex items-center gap-2">
-              <span>FOCUS LAB // DEEP WORK CHAMBER</span>
-              <span className="text-[10px] px-2 py-0.2 rounded bg-violet-950 text-violet-300 border border-violet-800">
-                PRO
+            <h1 className="text-2xl font-semibold tracking-tight text-white">Focus Lab</h1>
+            <p className="text-xs text-slate-400 mt-1">
+              Deep concentration timer, Lofi Girl YouTube live radio, procedural soundscapes, and session history
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => requestNotificationPermission()}
+              className={`px-3 h-9 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                browserNotifications
+                  ? 'bg-violet-500/12 border-violet-500/30 text-violet-300'
+                  : 'bg-white/[0.03] border-white/[0.07] text-slate-400 hover:text-white'
+              }`}
+              title={browserNotifications ? 'Browser notifications active' : 'Enable browser notifications'}
+            >
+              {browserNotifications ? (
+                <Bell className="w-3.5 h-3.5" />
+              ) : (
+                <BellOff className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {browserNotifications ? 'Alerts On' : 'Alerts Off'}
               </span>
-            </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
-              Sterile concentration environment · High-precision background timers · Procedural acoustics
-            </div>
+            </button>
+
+            <button
+              onClick={() => toggleFocusEnvironment(true)}
+              className="px-3.5 h-9 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-slate-100 text-xs font-medium flex items-center gap-1.5 transition-colors"
+              title="Fullscreen Focus Environment (F)"
+            >
+              <Maximize2 className="w-3.5 h-3.5 text-violet-400" />
+              <span>Fullscreen</span>
+              <kbd className="hidden sm:inline text-[10px] font-mono text-slate-500 ml-1">F</kbd>
+            </button>
           </div>
         </div>
+      </MotionEffect>
 
-        {/* Quick controls on top right */}
-        <div className="flex items-center gap-2">
-          {/* Browser notification toggle */}
-          <button
-            onClick={() => requestNotificationPermission()}
-            className={`p-2 rounded-lg border text-xs flex items-center gap-1.5 transition ${
-              browserNotifications
-                ? 'bg-violet-950/60 border-violet-600 text-violet-300'
-                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
-            }`}
-            title={browserNotifications ? 'Browser notifications active' : 'Enable browser notifications'}
-          >
-            {browserNotifications ? (
-              <Bell className="w-3.5 h-3.5" />
-            ) : (
-              <BellOff className="w-3.5 h-3.5" />
-            )}
-            <span className="hidden sm:inline text-[10px]">
-              {browserNotifications ? 'NOTIFS ON' : 'ENABLE NOTIFS'}
+      {/* Endel-Inspired Adaptive Soundscape Hint */}
+      <MotionEffect delay={0.04}>
+        <div
+          className={`rounded-2xl border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 ${
+            whiteRoomMode
+              ? 'bg-[#0e0e0e] border-neutral-800'
+              : 'bg-[#11131b] border-white/[0.07]'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 text-xs text-slate-300">
+            <AudioLines className="w-4 h-4 text-violet-400 shrink-0" />
+            <span>
+              <strong className="font-medium text-white">{circadian.label}</strong>
+              <span className="text-slate-500 mx-1.5">·</span>
+              Recommended audio: <span className="text-violet-300">{circadian.recommendedAudio}</span>
             </span>
-          </button>
-
-          {/* Focus Environment Fullscreen button */}
-          <button
-            onClick={() => toggleFocusEnvironment(true)}
-            className="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition shadow"
-            title="Focus Environment (F)"
-          >
-            <Maximize2 className="w-3.5 h-3.5 text-violet-400" />
-            <span>ENV [F]</span>
-          </button>
+          </div>
+          {activeTab !== 'AUDIO' && (
+            <button
+              onClick={() => setActiveTab('AUDIO')}
+              className="text-xs font-medium text-violet-400 hover:text-violet-300 transition-colors"
+            >
+              Open Audio Lab
+            </button>
+          )}
         </div>
-      </div>
+      </MotionEffect>
 
-      {/* Primary Sub-Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-800/80 pb-3 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('TIMER')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 ${
-            activeTab === 'TIMER'
-              ? 'bg-violet-600 text-white shadow-[0_0_15px_rgba(139,92,246,0.25)]'
-              : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'
-          }`}
+      {/* Animate UI Spring Tabs */}
+      <MotionEffect delay={0.07}>
+        <AnimatedTabs<TabType>
+          layoutId="focus-lab-tabs"
+          value={activeTab}
+          onChange={setActiveTab}
+          whiteRoomMode={whiteRoomMode}
+          options={[
+            { value: 'TIMER', label: 'Active Timer', icon: <Crosshair className="w-3.5 h-3.5" /> },
+            { value: 'PRESETS', label: 'Presets & Builder', icon: <Sliders className="w-3.5 h-3.5" /> },
+            { value: 'AUDIO', label: 'Audio Lab', icon: <Music className="w-3.5 h-3.5" /> },
+            { value: 'HISTORY', label: 'History', icon: <BarChart2 className="w-3.5 h-3.5" /> },
+          ]}
+        />
+      </MotionEffect>
+
+      {/* Persistent YouTube Lofi Girl Live Radio + Live Numbering Telemetry */}
+      <MotionEffect delay={0.09}>
+        <LofiLiveStreamPlayer expandedByDefault={activeTab === 'AUDIO'} />
+      </MotionEffect>
+
+      {/* Animated Tab Content */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.15 }}
+          className="py-1"
         >
-          <Crosshair className="w-4 h-4" />
-          <span>ACTIVE TIMER</span>
-        </button>
+          {activeTab === 'TIMER' && (
+            <TimerDisplay
+              onOpenReviewModal={() => setIsReviewModalOpen(true)}
+              onOpenPresetBuilder={() => setActiveTab('PRESETS')}
+            />
+          )}
 
-        <button
-          onClick={() => setActiveTab('PRESETS')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 ${
-            activeTab === 'PRESETS'
-              ? 'bg-violet-600 text-white shadow-[0_0_15px_rgba(139,92,246,0.25)]'
-              : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'
-          }`}
-        >
-          <Sliders className="w-4 h-4" />
-          <span>PRESETS & BUILDER</span>
-        </button>
+          {activeTab === 'PRESETS' && (
+            <SessionBuilder onClose={() => setActiveTab('TIMER')} />
+          )}
 
-        <button
-          onClick={() => setActiveTab('AUDIO')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 ${
-            activeTab === 'AUDIO'
-              ? 'bg-violet-600 text-white shadow-[0_0_15px_rgba(139,92,246,0.25)]'
-              : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'
-          }`}
-        >
-          <Music className="w-4 h-4" />
-          <span>AUDIO LAB</span>
-        </button>
+          {activeTab === 'AUDIO' && <AudioLabSection />}
 
-        <button
-          onClick={() => setActiveTab('HISTORY')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 ${
-            activeTab === 'HISTORY'
-              ? 'bg-violet-600 text-white shadow-[0_0_15px_rgba(139,92,246,0.25)]'
-              : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'
-          }`}
-        >
-          <BarChart2 className="w-4 h-4" />
-          <span>HISTORY & HEATMAP</span>
-        </button>
-      </div>
+          {activeTab === 'HISTORY' && <FocusHistoryView />}
+        </motion.div>
+      </AnimatePresence>
 
-      {/* Main Tab Content */}
-      <div className="py-2">
-        {activeTab === 'TIMER' && (
-          <TimerDisplay
-            onOpenReviewModal={() => setIsReviewModalOpen(true)}
-            onOpenPresetBuilder={() => setActiveTab('PRESETS')}
-          />
-        )}
-
-        {activeTab === 'PRESETS' && (
-          <SessionBuilder onClose={() => setActiveTab('TIMER')} />
-        )}
-
-        {activeTab === 'AUDIO' && <AudioLabSection />}
-
-        {activeTab === 'HISTORY' && <FocusHistoryView />}
-      </div>
-
-      {/* Subtle Bottom Audio Player Dock */}
-      <div className="pt-4">
+      {/* Compact Audio Player Dock */}
+      <div className="pt-2">
         <CompactAudioPlayer />
       </div>
 
-      {/* Focus Environment Fullscreen Overlay */}
       {focusEnvironmentActive && <FocusEnvironmentModal />}
 
-      {/* After-Action Review Modal */}
       <SessionReviewModal
         isOpen={isReviewModalOpen}
         onClose={() => setIsReviewModalOpen(false)}

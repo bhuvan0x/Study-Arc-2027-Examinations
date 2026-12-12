@@ -113,7 +113,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   };
 
   const handleDelete = async () => {
-    if (task && window.confirm(`Permanently remove task "${task.title}"?`)) {
+    if (task) {
       await deleteTask(task.id);
       onClose();
     }

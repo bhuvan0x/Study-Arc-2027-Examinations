@@ -18,7 +18,7 @@ import {
 import { Chapter } from '../types/academic';
 
 const DB_NAME = 'WinterArcDisciplineDB';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 export const STORES = {
   SETTINGS: 'settings',
@@ -36,6 +36,15 @@ export const STORES = {
   AUDIO_PLAYLISTS: 'audio_playlists',
   AUDIO_SETTINGS: 'audio_settings',
   FOCUS_GOALS: 'focus_goals',
+  TRAINING_SESSIONS: 'training_sessions',
+  STRATEGY_CASES: 'strategy_cases',
+  STRATEGY_EXERCISES: 'strategy_exercises',
+  PROJECTS: 'projects',
+  PROJECT_TASKS: 'project_tasks',
+  CAREER_ITEMS: 'career_items',
+  CAREER_SKILLS: 'career_skills',
+  CREATOR_ITEMS: 'creator_items',
+  KNOWLEDGE_ENTRIES: 'knowledge_entries',
 } as const;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -129,6 +138,52 @@ export function openDB(): Promise<IDBDatabase> {
 
       if (!db.objectStoreNames.contains(STORES.FOCUS_GOALS)) {
         db.createObjectStore(STORES.FOCUS_GOALS, { keyPath: 'id' });
+      }
+
+      // Version 4: Winter Arc OS Modules
+      if (!db.objectStoreNames.contains(STORES.TRAINING_SESSIONS)) {
+        const trainStore = db.createObjectStore(STORES.TRAINING_SESSIONS, { keyPath: 'id' });
+        trainStore.createIndex('date', 'date', { unique: false });
+        trainStore.createIndex('discipline', 'discipline', { unique: false });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.STRATEGY_CASES)) {
+        const caseStore = db.createObjectStore(STORES.STRATEGY_CASES, { keyPath: 'id' });
+        caseStore.createIndex('date', 'date', { unique: false });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.STRATEGY_EXERCISES)) {
+        db.createObjectStore(STORES.STRATEGY_EXERCISES, { keyPath: 'id' });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.PROJECTS)) {
+        const projStore = db.createObjectStore(STORES.PROJECTS, { keyPath: 'id' });
+        projStore.createIndex('status', 'status', { unique: false });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.PROJECT_TASKS)) {
+        const ptaskStore = db.createObjectStore(STORES.PROJECT_TASKS, { keyPath: 'id' });
+        ptaskStore.createIndex('projectId', 'projectId', { unique: false });
+        ptaskStore.createIndex('status', 'status', { unique: false });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.CAREER_ITEMS)) {
+        db.createObjectStore(STORES.CAREER_ITEMS, { keyPath: 'id' });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.CAREER_SKILLS)) {
+        db.createObjectStore(STORES.CAREER_SKILLS, { keyPath: 'id' });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.CREATOR_ITEMS)) {
+        const creatorStore = db.createObjectStore(STORES.CREATOR_ITEMS, { keyPath: 'id' });
+        creatorStore.createIndex('status', 'status', { unique: false });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.KNOWLEDGE_ENTRIES)) {
+        const knowStore = db.createObjectStore(STORES.KNOWLEDGE_ENTRIES, { keyPath: 'id' });
+        knowStore.createIndex('category', 'category', { unique: false });
+        knowStore.createIndex('nextReviewDate', 'nextReviewDate', { unique: false });
       }
     };
 
@@ -254,6 +309,15 @@ export interface ExportDataPayload {
   audio_settings?: AudioSettings[];
   focus_goals?: FocusGoals[];
   audio_metadata?: Omit<AudioTrack, 'audioBlob' | 'blobUrl'>[];
+  training_sessions?: any[];
+  strategy_cases?: any[];
+  strategy_exercises?: any[];
+  projects?: any[];
+  project_tasks?: any[];
+  career_items?: any[];
+  career_skills?: any[];
+  creator_items?: any[];
+  knowledge_entries?: any[];
 }
 
 export async function exportAllData(): Promise<ExportDataPayload> {
@@ -273,6 +337,15 @@ export async function exportAllData(): Promise<ExportDataPayload> {
     audio_settings,
     focus_goals,
     audio_tracks,
+    training_sessions,
+    strategy_cases,
+    strategy_exercises,
+    projects,
+    project_tasks,
+    career_items,
+    career_skills,
+    creator_items,
+    knowledge_entries,
   ] = await Promise.all([
     getAllFromStore<UserSettings>(STORES.SETTINGS),
     getAllFromStore<Task>(STORES.TASKS),
@@ -289,6 +362,15 @@ export async function exportAllData(): Promise<ExportDataPayload> {
     getAllFromStore<AudioSettings>(STORES.AUDIO_SETTINGS),
     getAllFromStore<FocusGoals>(STORES.FOCUS_GOALS),
     getAllFromStore<AudioTrack>(STORES.AUDIO_LIBRARY),
+    getAllFromStore<any>(STORES.TRAINING_SESSIONS),
+    getAllFromStore<any>(STORES.STRATEGY_CASES),
+    getAllFromStore<any>(STORES.STRATEGY_EXERCISES),
+    getAllFromStore<any>(STORES.PROJECTS),
+    getAllFromStore<any>(STORES.PROJECT_TASKS),
+    getAllFromStore<any>(STORES.CAREER_ITEMS),
+    getAllFromStore<any>(STORES.CAREER_SKILLS),
+    getAllFromStore<any>(STORES.CREATOR_ITEMS),
+    getAllFromStore<any>(STORES.KNOWLEDGE_ENTRIES),
   ]);
 
   // Strip large binary blobs for standard JSON safety
@@ -312,6 +394,15 @@ export async function exportAllData(): Promise<ExportDataPayload> {
     audio_settings,
     focus_goals,
     audio_metadata,
+    training_sessions,
+    strategy_cases,
+    strategy_exercises,
+    projects,
+    project_tasks,
+    career_items,
+    career_skills,
+    creator_items,
+    knowledge_entries,
   };
 }
 
@@ -330,6 +421,15 @@ export async function importAllData(payload: Partial<ExportDataPayload>): Promis
   if (payload.audio_playlists) await bulkPutToStore(STORES.AUDIO_PLAYLISTS, payload.audio_playlists);
   if (payload.audio_settings) await bulkPutToStore(STORES.AUDIO_SETTINGS, payload.audio_settings);
   if (payload.focus_goals) await bulkPutToStore(STORES.FOCUS_GOALS, payload.focus_goals);
+  if (payload.training_sessions) await bulkPutToStore(STORES.TRAINING_SESSIONS, payload.training_sessions);
+  if (payload.strategy_cases) await bulkPutToStore(STORES.STRATEGY_CASES, payload.strategy_cases);
+  if (payload.strategy_exercises) await bulkPutToStore(STORES.STRATEGY_EXERCISES, payload.strategy_exercises);
+  if (payload.projects) await bulkPutToStore(STORES.PROJECTS, payload.projects);
+  if (payload.project_tasks) await bulkPutToStore(STORES.PROJECT_TASKS, payload.project_tasks);
+  if (payload.career_items) await bulkPutToStore(STORES.CAREER_ITEMS, payload.career_items);
+  if (payload.career_skills) await bulkPutToStore(STORES.CAREER_SKILLS, payload.career_skills);
+  if (payload.creator_items) await bulkPutToStore(STORES.CREATOR_ITEMS, payload.creator_items);
+  if (payload.knowledge_entries) await bulkPutToStore(STORES.KNOWLEDGE_ENTRIES, payload.knowledge_entries);
   if (payload.audio_metadata) {
     const tracksToPut: AudioTrack[] = payload.audio_metadata.map((t) => ({
       ...t,

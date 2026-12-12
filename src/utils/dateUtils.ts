@@ -8,16 +8,46 @@ export function getTodayDateString(): string {
   return `${year}-${month}-${day}`;
 }
 
+function safeParseDateParts(dateStr?: string): [number, number, number] {
+  const fallback = getTodayDateString().split('-').map(Number) as [number, number, number];
+  if (!dateStr || typeof dateStr !== 'string') return fallback;
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return fallback;
+  return [parts[0], parts[1], parts[2]];
+}
+
 export function formatDateDisplay(dateStr: string): string {
-  const [y, m, d] = dateStr.split('-').map(Number);
+  const [y, m, d] = safeParseDateParts(dateStr);
   const date = new Date(y, m - 1, d);
-  const days = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-  const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  return `${days[date.getDay()]} // ${String(d).padStart(2, '0')} ${months[date.getMonth()]} ${y}`;
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${days[date.getDay()]}, ${months[date.getMonth()]} ${d}, ${y}`;
+}
+
+export function formatDisplayDate(dateStr: string): string {
+  const [y, m, d] = safeParseDateParts(dateStr);
+  const date = new Date(y, m - 1, d);
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${days[date.getDay()]}, ${months[date.getMonth()]} ${d}`;
+}
+
+export function formatTime12h(timeStr: string): string {
+  if (!timeStr) return '';
+  const [hRaw, mRaw] = timeStr.split(':').map(Number);
+  const h = Number.isFinite(hRaw) ? hRaw : 0;
+  const m = Number.isFinite(mRaw) ? mRaw : 0;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+export function parseTimeToMinutes(timeStr: string): number {
+  return timeStringToMinutes(timeStr);
 }
 
 export function formatDateShort(dateStr: string): string {
-  const [y, m, d] = dateStr.split('-').map(Number);
+  const [y, m, d] = safeParseDateParts(dateStr);
   const date = new Date(y, m - 1, d);
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return `${months[date.getMonth()]} ${d}`;
@@ -25,8 +55,8 @@ export function formatDateShort(dateStr: string): string {
 
 export function calculateDayNumber(startDateStr: string, targetDateStr: string): number {
   if (!startDateStr || !targetDateStr) return 1;
-  const [sy, sm, sd] = startDateStr.split('-').map(Number);
-  const [ty, tm, td] = targetDateStr.split('-').map(Number);
+  const [sy, sm, sd] = safeParseDateParts(startDateStr);
+  const [ty, tm, td] = safeParseDateParts(targetDateStr);
 
   const start = new Date(sy, sm - 1, sd);
   const target = new Date(ty, tm - 1, td);
@@ -41,7 +71,6 @@ export function detectDayType(
   settings: UserSettings | null,
   calendarEvents: CalendarEvent[] = []
 ): DayType {
-  // Check explicit calendar events for this date
   const event = calendarEvents.find((e) => e.date === dateStr);
   if (event) {
     if (event.type === 'HOLIDAY') return 'HOLIDAY';
@@ -49,10 +78,9 @@ export function detectDayType(
     if (event.type === 'CUSTOM') return 'CUSTOM';
   }
 
-  // Fallback to day of week using user settings
-  const [y, m, d] = dateStr.split('-').map(Number);
+  const [y, m, d] = safeParseDateParts(dateStr);
   const date = new Date(y, m - 1, d);
-  const dayOfWeek = date.getDay(); // 0 is Sunday, 1 is Monday, ... 6 is Saturday
+  const dayOfWeek = date.getDay();
 
   const schoolDays = settings?.schoolDays ?? [1, 2, 3, 4, 5, 6];
   if (schoolDays.includes(dayOfWeek)) {
@@ -64,12 +92,13 @@ export function detectDayType(
 export function timeStringToMinutes(timeStr: string): number {
   if (!timeStr) return 0;
   const [h, m] = timeStr.split(':').map(Number);
-  return (h || 0) * 60 + (m || 0);
+  return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
 }
 
 export function minutesToTimeString(minutes: number): string {
-  const h = Math.floor(minutes / 60) % 24;
-  const m = minutes % 60;
+  const safe = Number.isFinite(minutes) ? minutes : 0;
+  const h = Math.floor(safe / 60) % 24;
+  const m = safe % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
@@ -85,7 +114,7 @@ export function formatMinutes(totalMinutes: number): string {
 export function isTimeInRange(startTimeStr: string, endTimeStr: string, currentMinutes: number): boolean {
   const start = timeStringToMinutes(startTimeStr);
   let end = timeStringToMinutes(endTimeStr);
-  if (end < start) end += 1440; // overnight block
+  if (end < start) end += 1440;
 
   let cur = currentMinutes;
   if (cur < start && end >= 1440) cur += 1440;
@@ -107,7 +136,7 @@ export function getCurrentTimeHHMMSS(): string {
 }
 
 export function addDaysToDate(dateStr: string, days: number): string {
-  const [y, m, d] = dateStr.split('-').map(Number);
+  const [y, m, d] = safeParseDateParts(dateStr);
   const date = new Date(y, m - 1, d);
   date.setDate(date.getDate() + days);
   const ry = date.getFullYear();

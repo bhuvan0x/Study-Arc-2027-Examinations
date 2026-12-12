@@ -10,6 +10,19 @@ import {
   CalendarEvent,
   DisciplineScoreBreakdown,
   DayType,
+  TrainingSession,
+  TrainingDiscipline,
+  DailyLogicExercise,
+  StrategicReviewCase,
+  Project,
+  ProjectTask,
+  CareerItem,
+  SkillMatrixItem,
+  UniversityGoalTrack,
+  CreatorContentItem,
+  KnowledgeEntry,
+  KnowledgeCategory,
+  AppTheme,
 } from '../types';
 import {
   StudentClass,
@@ -27,11 +40,21 @@ import {
   getByIdFromStore,
   putToStore,
   deleteFromStore,
+  bulkPutToStore,
   clearAllData as dbClearAll,
   exportAllData as dbExportAll,
   importAllData as dbImportAll,
   ExportDataPayload,
 } from '../db/indexedDB';
+import {
+  INITIAL_LOGIC_EXERCISES,
+  INITIAL_TRAINING_SESSIONS,
+  INITIAL_PROJECTS,
+  INITIAL_SKILLS,
+  INITIAL_UNIVERSITY_TRACK,
+  INITIAL_CREATOR_ITEMS,
+  INITIAL_KNOWLEDGE_ENTRIES,
+} from '../data/osSeedData';
 import {
   getTodayDateString,
   detectDayType,
@@ -53,7 +76,9 @@ import {
   getOfficialSubjectsForClass,
   SYLLABUS_METADATA,
   DEFAULT_EXAM_SCHEDULE,
+  DEFAULT_SELECTED_SUBJECTS,
 } from '../data/cbseCurriculum';
+import { getEarliestExamDateForSubjects } from '../data/cbseDateSheet2027';
 import {
   computeAcademicPlanMetrics,
   getRecommendedDailySubjects,
@@ -69,7 +94,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   schoolStartTime: '06:00',
   schoolEndTime: '15:00',
   coachingSchedule: 'None / Self-Directed Deep Work',
-  academicGoals: ['Master Mathematics & Chemistry syllabi', 'Top tier percentile rank'],
+  academicGoals: ['Master Physics, Chemistry, Maths & Physical Education syllabi', 'Top tier percentile rank'],
   fitnessGoals: ['Daily progressive conditioning', '100 pushups, calisthenics routine'],
   personalGoals: ['Uncompromising discipline', 'Zero wasted idle time'],
   streakMinimumPercent: 75,
@@ -82,9 +107,10 @@ const DEFAULT_SETTINGS: UserSettings = {
   studentClass: '12',
   academicYear: '2026–27',
   board: 'CBSE',
+  selectedSubjects: DEFAULT_SELECTED_SUBJECTS['12'],
   simulatedTodayDate: '',
-  examDate: '2027-02-15',
-  examDateType: 'ESTIMATED',
+  examDate: '2027-02-16',
+  examDateType: 'OFFICIAL',
   revisionBufferPercent: 25,
   schoolDayStudyHours: 3.5,
   holidayStudyHours: 7.0,
@@ -118,6 +144,7 @@ interface AppContextValue {
   activeView: string;
   // Academic Preparation Engine
   academicSubjects: AcademicSubject[];
+  availableSubjectsForClass: AcademicSubject[];
   academicMetrics: PreparationPlanMetrics;
   syllabusMeta: SyllabusVersionMeta;
   setActiveView: (view: string) => void;
@@ -144,6 +171,7 @@ interface AppContextValue {
   toggleWhiteRoomMode: () => void;
   // Academic Engine Actions
   setStudentClass: (cls: StudentClass) => Promise<void>;
+  setSelectedSubjects: (subjectIds: string[]) => Promise<void>;
   setExamSchedule: (date: string, type: ExamDateType) => Promise<void>;
   updateChapter: (chapterId: string, updates: Partial<Chapter>) => Promise<void>;
   updateStudentDifficulty: (chapterId: string, difficulty: ChapterDifficulty) => Promise<void>;
@@ -155,7 +183,60 @@ interface AppContextValue {
   exportDatabase: () => Promise<ExportDataPayload>;
   importDatabase: (payload: Partial<ExportDataPayload>) => Promise<void>;
   resetAllData: () => Promise<void>;
+  logoutAndDeleteAllData: () => Promise<void>;
   refreshAllData: () => Promise<void>;
+
+  // Training & Martial Arts
+  trainingSessions: TrainingSession[];
+  createOrUpdateTrainingSession: (session: Partial<TrainingSession> & { title: string; discipline: TrainingDiscipline }) => Promise<TrainingSession>;
+  deleteTrainingSession: (id: string) => Promise<void>;
+
+  // Strategy Lab
+  strategyCases: StrategicReviewCase[];
+  logicExercises: DailyLogicExercise[];
+  saveStrategyCase: (c: Partial<StrategicReviewCase>) => Promise<void>;
+  deleteStrategyCase: (id: string) => Promise<void>;
+  solveLogicExercise: (exerciseId: string, selectedIdx: number, solveSeconds: number) => Promise<void>;
+
+  // Project Lab
+  projects: Project[];
+  projectTasks: ProjectTask[];
+  createOrUpdateProject: (proj: Partial<Project> & { name: string }) => Promise<Project>;
+  deleteProject: (id: string) => Promise<void>;
+  createOrUpdateProjectTask: (task: Partial<ProjectTask> & { projectId: string; title: string }) => Promise<ProjectTask>;
+  deleteProjectTask: (id: string) => Promise<void>;
+  toggleProjectFeature: (projectId: string, featureId: string) => Promise<void>;
+
+  // Career Lab
+  careerItems: CareerItem[];
+  skills: SkillMatrixItem[];
+  universityTrack: UniversityGoalTrack;
+  createOrUpdateCareerItem: (item: Partial<CareerItem> & { title: string }) => Promise<void>;
+  deleteCareerItem: (id: string) => Promise<void>;
+  updateSkillProficiency: (skillId: string, level: number) => Promise<void>;
+
+  // Creator Lab
+  creatorItems: CreatorContentItem[];
+  createOrUpdateCreatorItem: (item: Partial<CreatorContentItem> & { title: string }) => Promise<void>;
+  deleteCreatorItem: (id: string) => Promise<void>;
+
+  // Knowledge Lab
+  knowledgeEntries: KnowledgeEntry[];
+  createOrUpdateKnowledgeEntry: (entry: Partial<KnowledgeEntry> & { title: string; category: KnowledgeCategory }) => Promise<KnowledgeEntry>;
+  deleteKnowledgeEntry: (id: string) => Promise<void>;
+  reviewKnowledgeEntry: (id: string, recalled: boolean) => Promise<void>;
+
+  // Global Utilities
+  quickCapture: (rawText: string) => Promise<{ success: boolean; category: string; summary: string }>;
+  searchGlobal: (query: string) => {
+    id: string;
+    category: 'TASK' | 'PROJECT' | 'CHAPTER' | 'LESSON' | 'GOAL' | 'TRAINING' | 'STRATEGY' | 'CREATOR' | 'CAREER';
+    title: string;
+    subtitle: string;
+    targetView: string;
+    date?: string;
+  }[];
+  setAppTheme: (theme: AppTheme) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -177,6 +258,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [dailyReviews, setDailyReviews] = useState<DailyReview[]>([]);
   const [savedChapters, setSavedChapters] = useState<Chapter[]>([]);
 
+  // Winter Arc OS Module States
+  const [trainingSessions, setTrainingSessions] = useState<TrainingSession[]>([]);
+  const [strategyCases, setStrategyCases] = useState<StrategicReviewCase[]>([]);
+  const [logicExercises, setLogicExercises] = useState<DailyLogicExercise[]>(INITIAL_LOGIC_EXERCISES);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectTasks, setProjectTasks] = useState<ProjectTask[]>([]);
+  const [careerItems, setCareerItems] = useState<CareerItem[]>([]);
+  const [skills, setSkills] = useState<SkillMatrixItem[]>(INITIAL_SKILLS);
+  const [universityTrack, setUniversityTrack] = useState<UniversityGoalTrack>(INITIAL_UNIVERSITY_TRACK);
+  const [creatorItems, setCreatorItems] = useState<CreatorContentItem[]>([]);
+  const [knowledgeEntries, setKnowledgeEntries] = useState<KnowledgeEntry[]>([]);
+
   // Load all initial data from IndexedDB
   const refreshAllData = useCallback(async () => {
     try {
@@ -190,6 +283,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         loadedEvents,
         loadedReviews,
         loadedChapters,
+        loadedTraining,
+        loadedStrategy,
+        loadedExercises,
+        loadedProjects,
+        loadedProjectTasks,
+        loadedCareer,
+        loadedSkills,
+        loadedCreator,
+        loadedKnowledge,
       ] = await Promise.all([
         getAllFromStore<UserSettings>(STORES.SETTINGS),
         getAllFromStore<Task>(STORES.TASKS),
@@ -200,19 +302,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         getAllFromStore<CalendarEvent>(STORES.CALENDAR_EVENTS),
         getAllFromStore<DailyReview>(STORES.DAILY_REVIEWS),
         getAllFromStore<Chapter>(STORES.ACADEMIC_CHAPTERS),
+        getAllFromStore<TrainingSession>(STORES.TRAINING_SESSIONS),
+        getAllFromStore<StrategicReviewCase>(STORES.STRATEGY_CASES),
+        getAllFromStore<DailyLogicExercise>(STORES.STRATEGY_EXERCISES),
+        getAllFromStore<Project>(STORES.PROJECTS),
+        getAllFromStore<ProjectTask>(STORES.PROJECT_TASKS),
+        getAllFromStore<CareerItem>(STORES.CAREER_ITEMS),
+        getAllFromStore<SkillMatrixItem>(STORES.CAREER_SKILLS),
+        getAllFromStore<CreatorContentItem>(STORES.CREATOR_ITEMS),
+        getAllFromStore<KnowledgeEntry>(STORES.KNOWLEDGE_ENTRIES),
       ]);
 
       if (loadedSettingsList && loadedSettingsList.length > 0) {
         const loaded = loadedSettingsList[0];
+        const cls: StudentClass = loaded.studentClass || '12';
+        const resolvedSubjects =
+          loaded.selectedSubjects && loaded.selectedSubjects.length > 0
+            ? loaded.selectedSubjects
+            : DEFAULT_SELECTED_SUBJECTS[cls];
+
         // Ensure academic default values exist if loaded from older version
         const mergedSettings: UserSettings = {
           ...DEFAULT_SETTINGS,
           ...loaded,
-          studentClass: loaded.studentClass || '12',
+          studentClass: cls,
           academicYear: loaded.academicYear || '2026–27',
           board: loaded.board || 'CBSE',
-          examDate: loaded.examDate || DEFAULT_EXAM_SCHEDULE[loaded.studentClass || '12'].examStartDate,
-          examDateType: loaded.examDateType || DEFAULT_EXAM_SCHEDULE[loaded.studentClass || '12'].examDateType,
+          selectedSubjects: resolvedSubjects,
+          examDate:
+            !loaded.examDate || (loaded.examDate === '2027-02-15' && loaded.examDateType !== 'OFFICIAL')
+              ? DEFAULT_EXAM_SCHEDULE[cls].examStartDate
+              : loaded.examDate,
+          examDateType:
+            !loaded.examDate || (loaded.examDate === '2027-02-15' && loaded.examDateType !== 'OFFICIAL')
+              ? DEFAULT_EXAM_SCHEDULE[cls].examDateType
+              : loaded.examDateType || DEFAULT_EXAM_SCHEDULE[cls].examDateType,
           revisionBufferPercent: loaded.revisionBufferPercent ?? 25,
           schoolDayStudyHours: loaded.schoolDayStudyHours ?? 3.5,
           holidayStudyHours: loaded.holidayStudyHours ?? 7.0,
@@ -233,6 +357,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCalendarEvents(loadedEvents || []);
       setDailyReviews(loadedReviews || []);
       setSavedChapters(loadedChapters || []);
+
+      // Seed training sessions if first run
+      if (!loadedTraining || loadedTraining.length === 0) {
+        setTrainingSessions(INITIAL_TRAINING_SESSIONS);
+        await bulkPutToStore(STORES.TRAINING_SESSIONS, INITIAL_TRAINING_SESSIONS);
+      } else {
+        setTrainingSessions(loadedTraining);
+      }
+
+      setStrategyCases(loadedStrategy || []);
+
+      // Seed logic exercises if first run
+      if (!loadedExercises || loadedExercises.length === 0) {
+        setLogicExercises(INITIAL_LOGIC_EXERCISES);
+        await bulkPutToStore(STORES.STRATEGY_EXERCISES, INITIAL_LOGIC_EXERCISES);
+      } else {
+        setLogicExercises(loadedExercises);
+      }
+
+      // Seed projects if first run
+      if (!loadedProjects || loadedProjects.length === 0) {
+        setProjects(INITIAL_PROJECTS);
+        await bulkPutToStore(STORES.PROJECTS, INITIAL_PROJECTS);
+      } else {
+        setProjects(loadedProjects);
+      }
+
+      setProjectTasks(loadedProjectTasks || []);
+      setCareerItems(loadedCareer || []);
+
+      // Seed skills if first run
+      if (!loadedSkills || loadedSkills.length === 0) {
+        setSkills(INITIAL_SKILLS);
+        await bulkPutToStore(STORES.CAREER_SKILLS, INITIAL_SKILLS);
+      } else {
+        setSkills(loadedSkills);
+      }
+
+      // Seed creator items if first run
+      if (!loadedCreator || loadedCreator.length === 0) {
+        setCreatorItems(INITIAL_CREATOR_ITEMS);
+        await bulkPutToStore(STORES.CREATOR_ITEMS, INITIAL_CREATOR_ITEMS);
+      } else {
+        setCreatorItems(loadedCreator);
+      }
+
+      // Seed knowledge entries if first run
+      if (!loadedKnowledge || loadedKnowledge.length === 0) {
+        setKnowledgeEntries(INITIAL_KNOWLEDGE_ENTRIES);
+        await bulkPutToStore(STORES.KNOWLEDGE_ENTRIES, INITIAL_KNOWLEDGE_ENTRIES);
+      } else {
+        setKnowledgeEntries(loadedKnowledge);
+      }
     } catch (err) {
       console.error('Failed to load data from IndexedDB', err);
     } finally {
@@ -247,8 +424,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Simulated or effective today date
   const effectiveToday = settings.simulatedTodayDate || getTodayDateString();
 
-  // Merge official CBSE subjects with user's customized chapter progress
-  const academicSubjects = useMemo(() => {
+  // All official CBSE subjects for the active class, merged with saved chapter progress
+  const availableSubjectsForClass = useMemo(() => {
     const rawOfficial = getOfficialSubjectsForClass(settings.studentClass || '12');
     return rawOfficial.map((subj) => ({
       ...subj,
@@ -269,6 +446,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }),
     }));
   }, [settings.studentClass, savedChapters]);
+
+  // Active subjects filtered strictly by the user's selectedSubjects profile (defaults to PE instead of CS)
+  const academicSubjects = useMemo(() => {
+    const cls: StudentClass = settings.studentClass || '12';
+    const targetIds =
+      settings.selectedSubjects && settings.selectedSubjects.length > 0
+        ? settings.selectedSubjects
+        : DEFAULT_SELECTED_SUBJECTS[cls];
+
+    const filtered = availableSubjectsForClass.filter((s) => targetIds.includes(s.id));
+    if (filtered.length > 0) return filtered;
+
+    const fallbackIds = DEFAULT_SELECTED_SUBJECTS[cls];
+    const fallback = availableSubjectsForClass.filter((s) => fallbackIds.includes(s.id));
+    return fallback.length > 0 ? fallback : availableSubjectsForClass;
+  }, [availableSubjectsForClass, settings.selectedSubjects, settings.studentClass]);
 
   // Academic Metrics calculation
   const academicMetrics = useMemo(() => {
@@ -693,12 +886,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Academic Engine Methods
   const setStudentClass = async (cls: StudentClass) => {
+    const defaultSubjects = DEFAULT_SELECTED_SUBJECTS[cls];
     const defaultExam = DEFAULT_EXAM_SCHEDULE[cls];
+    const earliestExam = getEarliestExamDateForSubjects(cls, defaultSubjects);
     await saveSettings({
       studentClass: cls,
-      examDate: defaultExam.examStartDate,
+      selectedSubjects: defaultSubjects,
+      examDate: earliestExam || defaultExam.examStartDate,
       examDateType: defaultExam.examDateType,
     });
+    if (settings.soundEffects) playTactileClick();
+  };
+
+  const setSelectedSubjects = async (subjectIds: string[]) => {
+    const cls: StudentClass = settings.studentClass || '12';
+    const cleanIds = subjectIds.length > 0 ? subjectIds : DEFAULT_SELECTED_SUBJECTS[cls];
+    const earliestExam = getEarliestExamDateForSubjects(cls, cleanIds);
+    const updates: Partial<UserSettings> = {
+      selectedSubjects: cleanIds,
+    };
+    if (earliestExam && settings.examDateType === 'OFFICIAL') {
+      updates.examDate = earliestExam;
+    }
+    await saveSettings(updates);
     if (settings.soundEffects) playTactileClick();
   };
 
@@ -809,10 +1019,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const dateObj = new Date(y, m - 1, d);
     const dayOfWeek = dateObj.getDay();
 
-    const recommendedSubjects = getRecommendedDailySubjects(dayOfWeek);
+    const recommendedSubjects = getRecommendedDailySubjects(
+      dayOfWeek,
+      academicSubjects.map((s) => s.name)
+    );
 
     // Pick top uncompleted or high priority chapters matching recommended subjects
-    const uncompletedChapters = academicSubjects
+    let uncompletedChapters = academicSubjects
       .filter((s) => recommendedSubjects.some((r) => s.name.toLowerCase().includes(r.toLowerCase())))
       .flatMap((s) => s.chapters)
       .filter((c) => c.progressPercent < 100)
@@ -821,6 +1034,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return pWeights[b.revisionPriority] - pWeights[a.revisionPriority];
       })
       .slice(0, 2);
+
+    // Fallback to any remaining uncompleted chapters across user's selected subjects
+    if (uncompletedChapters.length === 0) {
+      uncompletedChapters = academicSubjects
+        .flatMap((s) => s.chapters)
+        .filter((c) => c.progressPercent < 100)
+        .sort((a, b) => {
+          const pWeights = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
+          return pWeights[b.revisionPriority] - pWeights[a.revisionPriority];
+        })
+        .slice(0, 2);
+    }
 
     if (uncompletedChapters.length === 0) return 0;
 
@@ -835,7 +1060,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const ch = uncompletedChapters[i];
       const slot = timeSlots[i] || { start: '18:30', end: '20:00', dur: 90 };
       await createOrUpdateTask({
-        title: `${ch.name} // Academic Deep Work`,
+        title: `${ch.name} — Deep Study`,
         description: `CBSE Syllabus Execution: ${ch.readinessState}. Target difficulty: ${ch.userDifficulty || ch.systemDifficulty}.`,
         category: 'ACADEMICS',
         startTime: slot.start,
@@ -843,7 +1068,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         priority: ch.revisionPriority === 'CRITICAL' ? 'CRITICAL' : 'HIGH',
         difficulty: ch.userDifficulty || ch.systemDifficulty,
         estimatedDurationMinutes: slot.dur,
-        tags: ['cbse', 'syllabus', ch.subjectId.replace('c12_', '')],
+        tags: ['cbse', 'syllabus', ch.subjectId.replace(/^c\d+_/, '')],
       });
       createdCount++;
     }
@@ -874,9 +1099,511 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await refreshAllData();
   };
 
-  const resetAllData = async () => {
+  const logoutAndDeleteAllData = async () => {
     await dbClearAll();
-    await refreshAllData();
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+    } catch {
+      // Ignore storage access restrictions
+    }
+
+    const freshToday = getTodayDateString();
+    const freshSettings: UserSettings = {
+      ...DEFAULT_SETTINGS,
+      winterArcStartDate: freshToday,
+      selectedSubjects: DEFAULT_SELECTED_SUBJECTS['12'],
+      hasCompletedInit: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    setSettings(freshSettings);
+    setWhiteRoomMode(false);
+    setCurrentDateState(freshToday);
+    setActiveView('dashboard');
+    setAllTasks([]);
+    setAllPlans([]);
+    setAllObjectives([]);
+    setAllFocusSessions([]);
+    setGoals([]);
+    setCalendarEvents([]);
+    setDailyReviews([]);
+    setSavedChapters([]);
+    setTrainingSessions([]);
+    setStrategyCases([]);
+    setLogicExercises(INITIAL_LOGIC_EXERCISES);
+    setProjects([]);
+    setProjectTasks([]);
+    setCareerItems([]);
+    setSkills([]);
+    setUniversityTrack(INITIAL_UNIVERSITY_TRACK);
+    setCreatorItems([]);
+    setKnowledgeEntries([]);
+  };
+
+  const resetAllData = async () => {
+    await logoutAndDeleteAllData();
+  };
+
+  /* ==================== TRAINING ACTIONS ==================== */
+  const createOrUpdateTrainingSession = async (
+    sessionData: Partial<TrainingSession> & { title: string; discipline: TrainingDiscipline }
+  ): Promise<TrainingSession> => {
+    const existing = sessionData.id
+      ? trainingSessions.find((s) => s.id === sessionData.id)
+      : null;
+
+    const session: TrainingSession = {
+      id: sessionData.id || `train_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      date: sessionData.date || effectiveToday,
+      title: sessionData.title,
+      discipline: sessionData.discipline,
+      subDiscipline: sessionData.subDiscipline || 'JUDO',
+      durationMinutes: sessionData.durationMinutes || 45,
+      exercises: sessionData.exercises || [],
+      perceivedDifficulty: sessionData.perceivedDifficulty || 'MODERATE',
+      leftHandFocus: sessionData.leftHandFocus,
+      rightHandFocus: sessionData.rightHandFocus,
+      techniqueNotes: sessionData.techniqueNotes,
+      recoveryRating: sessionData.recoveryRating || 4,
+      notes: sessionData.notes,
+      completed: sessionData.completed ?? false,
+      createdAt: existing?.createdAt || new Date().toISOString(),
+    };
+
+    await putToStore(STORES.TRAINING_SESSIONS, session);
+    setTrainingSessions((prev) => {
+      const idx = prev.findIndex((s) => s.id === session.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = session;
+        return copy;
+      }
+      return [session, ...prev];
+    });
+    playTactileClick();
+    return session;
+  };
+
+  const deleteTrainingSession = async (id: string) => {
+    await deleteFromStore(STORES.TRAINING_SESSIONS, id);
+    setTrainingSessions((prev) => prev.filter((s) => s.id !== id));
+  };
+
+  /* ==================== STRATEGY LAB ACTIONS ==================== */
+  const saveStrategyCase = async (c: Partial<StrategicReviewCase>) => {
+    const caseItem: StrategicReviewCase = {
+      id: c.id || `case_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      date: c.date || effectiveToday,
+      situation: c.situation || '',
+      objective: c.objective || '',
+      information: c.information || '',
+      unknowns: c.unknowns || '',
+      options: c.options || '',
+      decision: c.decision || '',
+      result: c.result || '',
+      errorWeakness: c.errorWeakness || '',
+      counterfactual: c.counterfactual || '',
+      lessonLearned: c.lessonLearned || '',
+      createdAt: c.createdAt || new Date().toISOString(),
+    };
+    await putToStore(STORES.STRATEGY_CASES, caseItem);
+    setStrategyCases((prev) => [caseItem, ...prev.filter((x) => x.id !== caseItem.id)]);
+    playTactileClick();
+  };
+
+  const deleteStrategyCase = async (id: string) => {
+    await deleteFromStore(STORES.STRATEGY_CASES, id);
+    setStrategyCases((prev) => prev.filter((x) => x.id !== id));
+  };
+
+  const solveLogicExercise = async (exerciseId: string, selectedIdx: number, solveSeconds: number) => {
+    const ex = logicExercises.find((e) => e.id === exerciseId);
+    if (!ex) return;
+    const updated: DailyLogicExercise = {
+      ...ex,
+      solved: true,
+      userSelectedIndex: selectedIdx,
+      solveTimeSeconds: solveSeconds,
+    };
+    await putToStore(STORES.STRATEGY_EXERCISES, updated);
+    setLogicExercises((prev) => prev.map((e) => (e.id === exerciseId ? updated : e)));
+    playTactileClick();
+  };
+
+  /* ==================== PROJECT LAB ACTIONS ==================== */
+  const createOrUpdateProject = async (proj: Partial<Project> & { name: string }): Promise<Project> => {
+    const existing = proj.id ? projects.find((p) => p.id === proj.id) : null;
+    const fullProject: Project = {
+      id: proj.id || `proj_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      name: proj.name,
+      problem: proj.problem || '',
+      targetUsers: proj.targetUsers || '',
+      oneLineDescription: proj.oneLineDescription || '',
+      objectives: proj.objectives || [],
+      mvpScope: proj.mvpScope || '',
+      features: proj.features || [],
+      technology: proj.technology || [],
+      deadline: proj.deadline || '',
+      currentPhase: proj.currentPhase || 1,
+      status: proj.status || 'PLANNING',
+      risks: proj.risks || [],
+      dependencies: proj.dependencies || [],
+      originalIdea: proj.originalIdea,
+      structuredPlan: proj.structuredPlan,
+      createdAt: existing?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await putToStore(STORES.PROJECTS, fullProject);
+    setProjects((prev) => {
+      const idx = prev.findIndex((p) => p.id === fullProject.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = fullProject;
+        return copy;
+      }
+      return [fullProject, ...prev];
+    });
+    playTactileClick();
+    return fullProject;
+  };
+
+  const deleteProject = async (id: string) => {
+    await deleteFromStore(STORES.PROJECTS, id);
+    setProjects((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  const createOrUpdateProjectTask = async (
+    taskData: Partial<ProjectTask> & { projectId: string; title: string }
+  ): Promise<ProjectTask> => {
+    const pTask: ProjectTask = {
+      id: taskData.id || `ptask_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      projectId: taskData.projectId,
+      title: taskData.title,
+      description: taskData.description,
+      priority: taskData.priority || 'NORMAL',
+      estimatedMinutes: taskData.estimatedMinutes || 60,
+      phaseIndex: taskData.phaseIndex || 1,
+      status: taskData.status || 'READY',
+      deadline: taskData.deadline,
+      difficulty: taskData.difficulty || 'MODERATE',
+      createdAt: taskData.createdAt || new Date().toISOString(),
+    };
+    await putToStore(STORES.PROJECT_TASKS, pTask);
+    setProjectTasks((prev) => {
+      const idx = prev.findIndex((t) => t.id === pTask.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = pTask;
+        return copy;
+      }
+      return [...prev, pTask];
+    });
+    return pTask;
+  };
+
+  const deleteProjectTask = async (id: string) => {
+    await deleteFromStore(STORES.PROJECT_TASKS, id);
+    setProjectTasks((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const toggleProjectFeature = async (projectId: string, featureId: string) => {
+    const proj = projects.find((p) => p.id === projectId);
+    if (!proj) return;
+    const updatedFeatures = proj.features.map((f) =>
+      f.id === featureId ? { ...f, done: !f.done } : f
+    );
+    await createOrUpdateProject({ ...proj, features: updatedFeatures });
+  };
+
+  /* ==================== CAREER LAB ACTIONS ==================== */
+  const createOrUpdateCareerItem = async (item: Partial<CareerItem> & { title: string }) => {
+    const fullItem: CareerItem = {
+      id: item.id || `career_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      type: item.type || 'ACHIEVEMENT',
+      title: item.title,
+      organization: item.organization || '',
+      date: item.date || effectiveToday,
+      credentialUrl: item.credentialUrl,
+      description: item.description || '',
+      status: item.status || 'COMPLETED',
+    };
+    await putToStore(STORES.CAREER_ITEMS, fullItem);
+    setCareerItems((prev) => [fullItem, ...prev.filter((i) => i.id !== fullItem.id)]);
+    playTactileClick();
+  };
+
+  const deleteCareerItem = async (id: string) => {
+    await deleteFromStore(STORES.CAREER_ITEMS, id);
+    setCareerItems((prev) => prev.filter((i) => i.id !== id));
+  };
+
+  const updateSkillProficiency = async (skillId: string, level: number) => {
+    const skill = skills.find((s) => s.id === skillId);
+    if (!skill) return;
+    const updated: SkillMatrixItem = {
+      ...skill,
+      proficiency: Math.max(1, Math.min(5, level)),
+      lastPracticed: effectiveToday,
+    };
+    await putToStore(STORES.CAREER_SKILLS, updated);
+    setSkills((prev) => prev.map((s) => (s.id === skillId ? updated : s)));
+    playTactileClick();
+  };
+
+  /* ==================== CREATOR LAB ACTIONS ==================== */
+  const createOrUpdateCreatorItem = async (item: Partial<CreatorContentItem> & { title: string }) => {
+    const fullItem: CreatorContentItem = {
+      id: item.id || `creator_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      platform: item.platform || 'YOUTUBE',
+      format: item.format || 'LONG_VIDEO',
+      title: item.title,
+      topic: item.topic || '',
+      songAudio: item.songAudio,
+      visualConcept: item.visualConcept,
+      status: item.status || 'IDEA',
+      publishDate: item.publishDate,
+      hashtags: item.hashtags || [],
+      description: item.description,
+      performanceNotes: item.performanceNotes,
+      lessons: item.lessons,
+      createdAt: item.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await putToStore(STORES.CREATOR_ITEMS, fullItem);
+    setCreatorItems((prev) => [fullItem, ...prev.filter((c) => c.id !== fullItem.id)]);
+    playTactileClick();
+  };
+
+  const deleteCreatorItem = async (id: string) => {
+    await deleteFromStore(STORES.CREATOR_ITEMS, id);
+    setCreatorItems((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  /* ==================== KNOWLEDGE LAB ACTIONS ==================== */
+  const createOrUpdateKnowledgeEntry = async (
+    entry: Partial<KnowledgeEntry> & { title: string; category: KnowledgeCategory }
+  ): Promise<KnowledgeEntry> => {
+    const fullEntry: KnowledgeEntry = {
+      id: entry.id || `know_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      title: entry.title,
+      category: entry.category,
+      source: entry.source || 'Direct Observation',
+      dateLearned: entry.dateLearned || effectiveToday,
+      whatILearned: entry.whatILearned || '',
+      whyItMatters: entry.whyItMatters || '',
+      example: entry.example,
+      mistakeToAvoid: entry.mistakeToAvoid,
+      correctApproach: entry.correctApproach,
+      tags: entry.tags || [],
+      confidence: entry.confidence || 4,
+      nextReviewDate: entry.nextReviewDate || addDaysToDate(effectiveToday, 1),
+      reviewIntervalDays: entry.reviewIntervalDays || 1,
+      reviewStage: entry.reviewStage || 0,
+      relatedProjectId: entry.relatedProjectId,
+      relatedGoalId: entry.relatedGoalId,
+      createdAt: entry.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await putToStore(STORES.KNOWLEDGE_ENTRIES, fullEntry);
+    setKnowledgeEntries((prev) => [fullEntry, ...prev.filter((k) => k.id !== fullEntry.id)]);
+    playTactileClick();
+    return fullEntry;
+  };
+
+  const deleteKnowledgeEntry = async (id: string) => {
+    await deleteFromStore(STORES.KNOWLEDGE_ENTRIES, id);
+    setKnowledgeEntries((prev) => prev.filter((k) => k.id !== id));
+  };
+
+  const reviewKnowledgeEntry = async (id: string, recalled: boolean) => {
+    const entry = knowledgeEntries.find((k) => k.id === id);
+    if (!entry) return;
+    const intervals = [1, 3, 7, 14, 30, 90];
+    const newStage = recalled ? Math.min(intervals.length - 1, entry.reviewStage + 1) : 0;
+    const newInterval = intervals[newStage];
+    const updated: KnowledgeEntry = {
+      ...entry,
+      reviewStage: newStage,
+      reviewIntervalDays: newInterval,
+      nextReviewDate: addDaysToDate(effectiveToday, newInterval),
+      confidence: recalled ? Math.min(5, entry.confidence + 1) : Math.max(1, entry.confidence - 1),
+      updatedAt: new Date().toISOString(),
+    };
+    await putToStore(STORES.KNOWLEDGE_ENTRIES, updated);
+    setKnowledgeEntries((prev) => prev.map((k) => (k.id === id ? updated : k)));
+    playTactileClick();
+  };
+
+  /* ==================== QUICK CAPTURE ENGINE ==================== */
+  const quickCapture = async (
+    rawText: string
+  ): Promise<{ success: boolean; category: string; summary: string }> => {
+    const trimmed = rawText.trim();
+    if (!trimmed) return { success: false, category: 'NONE', summary: 'Empty input.' };
+
+    const lower = trimmed.toLowerCase();
+
+    // 1. Knowledge / Lesson
+    if (lower.startsWith('learned that') || lower.startsWith('learned:') || lower.includes('what i learned')) {
+      const title = trimmed.replace(/^learned(\s+that|:)?\s*/i, '');
+      await createOrUpdateKnowledgeEntry({
+        title: title.slice(0, 80),
+        category: 'PERSONAL_DEVELOPMENT',
+        whatILearned: title,
+        whyItMatters: 'Captured via universal quick capture.',
+      });
+      return { success: true, category: 'KNOWLEDGE', summary: `Added to Knowledge Lab: "${title.slice(0, 50)}..."` };
+    }
+
+    // 2. Project Idea
+    if (lower.startsWith('project:') || lower.startsWith('new project') || lower.startsWith('idea:')) {
+      const projName = trimmed.replace(/^(new\s+)?project(\s+idea)?:\s*/i, '').replace(/^idea:\s*/i, '');
+      await createOrUpdateProject({
+        name: projName,
+        problem: 'Initial ideation captured via quick capture.',
+        objectives: ['Define product specification and MVP scope.'],
+        mvpScope: projName,
+      });
+      return { success: true, category: 'PROJECT', summary: `Created in Project Lab: "${projName}"` };
+    }
+
+    // 3. Training / Martial Arts
+    if (lower.startsWith('train:') || lower.startsWith('workout:') || lower.includes('shadowboxing') || lower.includes('judo')) {
+      const title = trimmed.replace(/^(train|workout):\s*/i, '');
+      await createOrUpdateTrainingSession({
+        title,
+        discipline: lower.includes('judo') || lower.includes('shadowbox') ? 'MARTIAL_ARTS' : 'STRENGTH',
+        subDiscipline: lower.includes('judo') ? 'JUDO' : 'SHADOWBOXING',
+      });
+      return { success: true, category: 'TRAINING', summary: `Scheduled in Training Lab: "${title}"` };
+    }
+
+    // 4. Academic Revision
+    if (lower.startsWith('revise:') || lower.startsWith('study:') || lower.includes('chapter')) {
+      const studyTitle = trimmed.replace(/^(revise|study):\s*/i, '');
+      await createOrUpdateTask({
+        title: `${studyTitle} // Academic Review`,
+        category: 'ACADEMICS',
+        priority: 'HIGH',
+      });
+      return { success: true, category: 'ACADEMICS', summary: `Scheduled Academic Task: "${studyTitle}"` };
+    }
+
+    // Default: Task
+    await createOrUpdateTask({
+      title: trimmed,
+      category: 'PERSONAL',
+      priority: 'NORMAL',
+    });
+    return { success: true, category: 'TASK', summary: `Added to Daily Timeline: "${trimmed}"` };
+  };
+
+  /* ==================== GLOBAL SEARCH ==================== */
+  const searchGlobal = (query: string) => {
+    const q = query.toLowerCase().trim();
+    if (!q) return [];
+
+    const results: {
+      id: string;
+      category: 'TASK' | 'PROJECT' | 'CHAPTER' | 'LESSON' | 'GOAL' | 'TRAINING' | 'STRATEGY' | 'CREATOR' | 'CAREER';
+      title: string;
+      subtitle: string;
+      targetView: string;
+      date?: string;
+    }[] = [];
+
+    // Search Tasks
+    allTasks.forEach((t) => {
+      if (t.title.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q)) {
+        results.push({
+          id: t.id,
+          category: 'TASK',
+          title: t.title,
+          subtitle: `${t.category} • ${t.date}`,
+          targetView: 'planner',
+          date: t.date,
+        });
+      }
+    });
+
+    // Search Projects
+    projects.forEach((p) => {
+      if (p.name.toLowerCase().includes(q) || p.problem.toLowerCase().includes(q) || p.oneLineDescription.toLowerCase().includes(q)) {
+        results.push({
+          id: p.id,
+          category: 'PROJECT',
+          title: p.name,
+          subtitle: `Phase ${p.currentPhase}/12 • ${p.status}`,
+          targetView: 'projects',
+        });
+      }
+    });
+
+    // Search Knowledge
+    knowledgeEntries.forEach((k) => {
+      if (k.title.toLowerCase().includes(q) || k.whatILearned.toLowerCase().includes(q) || k.tags.some((tg) => tg.toLowerCase().includes(q))) {
+        results.push({
+          id: k.id,
+          category: 'LESSON',
+          title: k.title,
+          subtitle: `${k.category} • Confidence ${k.confidence}/5`,
+          targetView: 'knowledge',
+        });
+      }
+    });
+
+    // Search Chapters
+    academicSubjects.forEach((s) => {
+      s.chapters.forEach((ch) => {
+        if (ch.name.toLowerCase().includes(q)) {
+          results.push({
+            id: ch.id,
+            category: 'CHAPTER',
+            title: ch.name,
+            subtitle: `${s.name} • ${ch.readinessState}`,
+            targetView: 'academics',
+          });
+        }
+      });
+    });
+
+    // Search Goals
+    goals.forEach((g) => {
+      if (g.title.toLowerCase().includes(q)) {
+        results.push({
+          id: g.id,
+          category: 'GOAL',
+          title: g.title,
+          subtitle: `${g.category} • ${g.progress}%`,
+          targetView: 'goals',
+        });
+      }
+    });
+
+    // Search Training
+    trainingSessions.forEach((tr) => {
+      if (tr.title.toLowerCase().includes(q) || tr.notes?.toLowerCase().includes(q)) {
+        results.push({
+          id: tr.id,
+          category: 'TRAINING',
+          title: tr.title,
+          subtitle: `${tr.discipline} • ${tr.durationMinutes} min`,
+          targetView: 'training',
+          date: tr.date,
+        });
+      }
+    });
+
+    return results.slice(0, 20);
+  };
+
+  const setAppTheme = async (theme: AppTheme) => {
+    await saveSettings({
+      theme: theme === 'system' ? 'sakuta' : theme,
+      whiteRoomMode: theme === 'whiteroom',
+    });
   };
 
   return (
@@ -904,6 +1631,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         whiteRoomMode,
         activeView,
         academicSubjects,
+        availableSubjectsForClass,
         academicMetrics,
         syllabusMeta,
         setActiveView,
@@ -929,6 +1657,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteCalendarEvent,
         toggleWhiteRoomMode,
         setStudentClass,
+        setSelectedSubjects,
         setExamSchedule,
         updateChapter,
         updateStudentDifficulty,
@@ -940,7 +1669,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         exportDatabase,
         importDatabase,
         resetAllData,
+        logoutAndDeleteAllData,
         refreshAllData,
+        trainingSessions,
+        createOrUpdateTrainingSession,
+        deleteTrainingSession,
+        strategyCases,
+        logicExercises,
+        saveStrategyCase,
+        deleteStrategyCase,
+        solveLogicExercise,
+        projects,
+        projectTasks,
+        createOrUpdateProject,
+        deleteProject,
+        createOrUpdateProjectTask,
+        deleteProjectTask,
+        toggleProjectFeature,
+        careerItems,
+        skills,
+        universityTrack,
+        createOrUpdateCareerItem,
+        deleteCareerItem,
+        updateSkillProficiency,
+        creatorItems,
+        createOrUpdateCreatorItem,
+        deleteCreatorItem,
+        knowledgeEntries,
+        createOrUpdateKnowledgeEntry,
+        deleteKnowledgeEntry,
+        reviewKnowledgeEntry,
+        quickCapture,
+        searchGlobal,
+        setAppTheme,
       }}
     >
       {children}

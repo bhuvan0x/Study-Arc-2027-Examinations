@@ -1,220 +1,173 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { getCurrentTimeHHMMSS, formatDateDisplay, getTodayDateString } from '../../utils/dateUtils';
-import { PWAInstallButton } from '../pwa/PWAInstallButton';
+import { formatDisplayDate } from '../../utils/dateUtils';
 import {
-  Volume2,
-  VolumeX,
-  Eye,
-  Calendar as CalendarIcon,
-  HelpCircle,
-  Sun,
+  Search,
+  Plus,
+  Zap,
+  ChevronRight,
+  Sunrise,
   Moon,
-  Cpu,
 } from 'lucide-react';
 
 interface HeaderProps {
-  onOpenShortcuts: () => void;
+  onNewTask: () => void;
+  onOpenCommandPalette: () => void;
+  onOpenQuickCapture: () => void;
   onOpenMorningBrief: () => void;
   onOpenNightReport: () => void;
   onOpenScoreBreakdown: () => void;
-  onOpenFeatureCompendium?: () => void;
 }
 
+const VIEW_TITLES: Record<string, string> = {
+  dashboard: 'Command Center',
+  planner: 'Daily Planner',
+  academics: 'Academics',
+  focus: 'Focus Lab',
+  training: 'Training Lab',
+  strategy: 'Strategy Lab',
+  projects: 'Project Lab',
+  career: 'Career Lab',
+  creator: 'Creator Lab',
+  knowledge: 'Knowledge Lab',
+  calendar: 'Calendar',
+  goals: 'Goals',
+  analytics: 'Analytics',
+  review: 'Daily Review',
+  settings: 'Settings',
+};
+
 export const Header: React.FC<HeaderProps> = ({
-  onOpenShortcuts,
+  onNewTask,
+  onOpenCommandPalette,
+  onOpenQuickCapture,
   onOpenMorningBrief,
   onOpenNightReport,
   onOpenScoreBreakdown,
-  onOpenFeatureCompendium,
 }) => {
   const {
-    settings,
-    saveSettings,
     currentDate,
-    effectiveToday,
     dayNumber,
-    currentDayType,
     disciplineBreakdown,
-    streakStats,
     whiteRoomMode,
-    toggleWhiteRoomMode,
+    activeView,
     setActiveView,
   } = useApp();
 
-  const [timeString, setTimeString] = useState(getCurrentTimeHHMMSS());
-
-  const countdownDays = useMemo(() => {
-    if (!settings.examDate) return 0;
-    const [ty, tm, td] = (effectiveToday || getTodayDateString()).split('-').map(Number);
-    const [ey, em, ed] = settings.examDate.split('-').map(Number);
-    const diff = new Date(ey, em - 1, ed).getTime() - new Date(ty, tm - 1, td).getTime();
-    return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-  }, [effectiveToday, settings.examDate]);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeString(getCurrentTimeHHMMSS());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const toggleSound = () => {
-    saveSettings({ soundEffects: !settings.soundEffects });
-  };
+  const viewTitle = VIEW_TITLES[activeView] || 'Workspace';
 
   return (
-    <header className={`border-b sticky top-0 z-30 backdrop-blur-md transition-colors ${
-      whiteRoomMode
-        ? 'bg-black/90 border-neutral-800 text-white'
-        : 'bg-[#080910]/95 border-slate-800/80 text-slate-100'
-    }`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        {/* Brand identity */}
-        <div className="flex items-center gap-3">
-          <div className={`w-8 h-8 rounded flex items-center justify-center font-mono font-bold text-xs border ${
-            whiteRoomMode
-              ? 'border-neutral-500 bg-neutral-900 text-neutral-200'
-              : 'border-violet-500/50 bg-violet-950/40 text-violet-300 shadow-[0_0_12px_rgba(139,92,246,0.15)]'
-          }`}>
-            WA
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs sm:text-sm font-bold tracking-wider text-slate-100">
-                WINTER ARC
-              </span>
-              <span className="text-[10px] font-mono text-violet-400/80 border border-violet-900/60 px-1 py-0.2 rounded bg-violet-950/20">
-                DAY {dayNumber}
-              </span>
-            </div>
-            <div className="text-[10px] font-mono tracking-tight text-slate-400 flex items-center gap-1.5">
-              <span>DISCIPLINE SYSTEM</span>
-              <span className="text-slate-600">·</span>
-              <span className="text-slate-400">規律体系</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Tactical status center (Time & Day Type) */}
-        <div className="hidden md:flex items-center gap-4 text-xs font-mono">
-          <div className="flex items-center gap-2 text-slate-300">
-            <CalendarIcon className="w-3.5 h-3.5 text-violet-400" />
-            <span>{formatDateDisplay(currentDate)}</span>
-          </div>
-
-          <div className="px-2 py-0.5 rounded text-[11px] font-semibold border border-slate-700/80 bg-slate-900/50 text-slate-300">
-            {currentDayType === 'SCHOOL' && 'SCHOOL PROTOCOL'}
-            {currentDayType === 'HOLIDAY' && 'HOLIDAY INTENSIVE'}
-            {currentDayType === 'CUSTOM' && 'CUSTOM OPERATION'}
-          </div>
-
-          <div className="px-2.5 py-0.5 rounded font-mono font-bold text-xs bg-slate-950 border border-slate-800 text-emerald-400 tracking-wider">
-            {timeString}
-          </div>
-        </div>
-
-        {/* Right action controls */}
-        <div className="flex items-center gap-2">
-          {/* CBSE Exam Countdown quick access badge */}
+    <header
+      className={`sticky top-0 z-30 h-14 border-b backdrop-blur-xl transition-colors ${
+        whiteRoomMode
+          ? 'bg-black/90 border-white/[0.08]'
+          : 'bg-[#090a0f]/82 border-white/[0.07]'
+      }`}
+    >
+      <div className="h-full max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
+        {/* Zone 1: Brand Breadcrumb + Quiet Day Context */}
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
-            onClick={() => setActiveView('academics')}
-            className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono border transition-all ${
-              whiteRoomMode
-                ? 'border-neutral-700 bg-neutral-900 text-neutral-200'
-                : 'border-violet-500/50 bg-violet-950/40 text-violet-200 hover:bg-violet-900/50 shadow-sm'
-            }`}
-            title={`CBSE ${settings.studentClass} Exam: ${countdownDays} days remaining`}
+            onClick={() => setActiveView('dashboard')}
+            className="flex items-center gap-2.5 group text-left shrink-0"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
-            <span className="font-bold">{countdownDays}D TO EXAM</span>
+            <span className="w-6 h-6 rounded-md bg-gradient-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center text-xs font-semibold shadow-sm shadow-violet-500/20">
+              W
+            </span>
+            <span className="text-sm font-semibold tracking-tight text-slate-100 group-hover:text-white transition-colors">
+              Winter Arc
+            </span>
           </button>
 
-          {/* Discipline Score badge - interactive breakdown */}
+          <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+
+          <span className="text-sm font-medium text-slate-300 truncate">
+            {viewTitle}
+          </span>
+
+          <span className="hidden md:inline text-slate-700 select-none">·</span>
+
+          <span className="hidden md:inline text-xs font-mono tabular-nums text-slate-500 truncate">
+            Day {dayNumber} · {formatDisplayDate(currentDate)}
+          </span>
+        </div>
+
+        {/* Zone 2: Command Search Trigger */}
+        <button
+          onClick={onOpenCommandPalette}
+          className="hidden sm:flex items-center justify-between gap-3 w-full max-w-xs px-3 h-8 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] hover:border-white/[0.12] text-slate-400 hover:text-slate-200 transition-colors"
+          title="Open Command Palette (⌘K)"
+        >
+          <span className="flex items-center gap-2 text-xs truncate">
+            <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <span>Search or jump to…</span>
+          </span>
+          <kbd className="text-[10px] font-mono text-slate-500 bg-white/[0.04] border border-white/[0.08] px-1.5 py-0.5 rounded">
+            ⌘K
+          </kbd>
+        </button>
+
+        {/* Zone 3: Primary Actions & Quiet Score */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Mobile Search Icon */}
+          <button
+            onClick={onOpenCommandPalette}
+            className="sm:hidden p-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-white/[0.05] transition-colors"
+            title="Search (⌘K)"
+            aria-label="Open Command Palette"
+          >
+            <Search className="w-4 h-4" />
+          </button>
+
+          {/* Compact Score Link */}
           <button
             onClick={onOpenScoreBreakdown}
-            className={`flex items-center gap-2 px-2.5 py-1 rounded text-xs font-mono border transition-all ${
-              whiteRoomMode
-                ? 'border-neutral-700 bg-neutral-900 text-neutral-200'
-                : 'border-slate-800 bg-slate-900/70 hover:border-violet-500/50 hover:bg-slate-900 text-slate-200'
-            }`}
-            title="View transparent Discipline Score breakdown"
+            className="hidden lg:flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] transition-colors"
+            title="View Discipline Score Breakdown"
           >
-            <span className="text-slate-400 text-[10px]">SCORE</span>
-            <span className={`font-bold ${disciplineBreakdown.score >= 75 ? 'text-violet-300' : 'text-amber-300'}`}>
-              {disciplineBreakdown.score}%
+            <span className="text-slate-500">Score</span>
+            <span className="font-mono tabular-nums font-semibold text-slate-100">
+              {disciplineBreakdown.score}
             </span>
-            <span className="text-slate-500 text-[10px]">·</span>
-            <span className="text-emerald-400 text-[10px]">{streakStats.currentStreak}D STREAK</span>
           </button>
 
-          {/* Morning & Night Report Triggers */}
+          {/* Ritual Quick Triggers */}
           <button
             onClick={onOpenMorningBrief}
-            className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono border border-slate-800 bg-slate-900/40 text-slate-300 hover:bg-slate-800 hover:text-white transition"
-            title="Open Morning Briefing"
+            className="hidden xl:flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-white/[0.04] transition-colors"
+            title="Morning Briefing"
+            aria-label="Morning Briefing"
           >
-            <Sun className="w-3 h-3 text-amber-400" />
-            <span>BRIEF</span>
+            <Sunrise className="w-4 h-4" />
           </button>
 
           <button
             onClick={onOpenNightReport}
-            className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono border border-slate-800 bg-slate-900/40 text-slate-300 hover:bg-slate-800 hover:text-white transition"
-            title="Open Night Report"
+            className="hidden xl:flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-indigo-300 hover:bg-white/[0.04] transition-colors"
+            title="Night Report"
+            aria-label="Night Report"
           >
-            <Moon className="w-3 h-3 text-violet-400" />
-            <span>REPORT</span>
+            <Moon className="w-4 h-4" />
           </button>
 
-          {/* White Room Mode toggle */}
+          {/* Quick Capture */}
           <button
-            onClick={toggleWhiteRoomMode}
-            className={`p-1.5 rounded border transition-colors ${
-              whiteRoomMode
-                ? 'border-white bg-white text-black font-bold'
-                : 'border-slate-800 bg-slate-900/40 text-slate-400 hover:text-white hover:border-slate-700'
-            }`}
-            title={whiteRoomMode ? 'Exit White Room Mode' : 'Enter White Room Mode (Monochrome / Sterile)'}
+            onClick={onOpenQuickCapture}
+            className="flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] transition-colors"
+            title="Quick Capture (⌘⇧Space)"
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Zap className="w-3.5 h-3.5 text-violet-400" />
+            <span className="hidden md:inline">Capture</span>
           </button>
 
-          {/* Sound toggle */}
+          {/* Primary CTA */}
           <button
-            onClick={toggleSound}
-            className="p-1.5 rounded border border-slate-800 bg-slate-900/40 text-slate-400 hover:text-white hover:border-slate-700 transition-colors"
-            title={settings.soundEffects ? 'Sound: On' : 'Sound: Off'}
+            onClick={onNewTask}
+            className="flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium bg-violet-600 hover:bg-violet-500 text-white shadow-sm shadow-violet-600/20 transition-colors"
+            title="New Task (N)"
           >
-            {settings.soundEffects ? (
-              <Volume2 className="w-3.5 h-3.5 text-violet-400" />
-            ) : (
-              <VolumeX className="w-3.5 h-3.5 text-slate-500" />
-            )}
-          </button>
-
-          {/* PWA Install */}
-          <PWAInstallButton />
-
-          {/* System Specs & Features Showcase */}
-          {onOpenFeatureCompendium && (
-            <button
-              onClick={onOpenFeatureCompendium}
-              className="flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono border border-violet-500/40 bg-violet-950/40 text-violet-300 hover:bg-violet-900/40 hover:text-white transition shadow-sm"
-              title="System Architecture & Feature Showcase"
-            >
-              <Cpu className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline text-[11px] font-bold">FEATURES</span>
-            </button>
-          )}
-
-          {/* Keyboard Shortcuts */}
-          <button
-            onClick={onOpenShortcuts}
-            className="p-1.5 rounded border border-slate-800 bg-slate-900/40 text-slate-400 hover:text-white transition-colors"
-            title="Keyboard Shortcuts"
-          >
-            <HelpCircle className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">New Task</span>
           </button>
         </div>
       </div>

@@ -1,39 +1,69 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { ShieldAlert, ArrowRight, Check, GraduationCap } from 'lucide-react';
+import { ArrowRight, Check, GraduationCap, Sparkles } from 'lucide-react';
 import { DayType } from '../../types';
 import { StudentClass } from '../../types/academic';
 import { getTodayDateString } from '../../utils/dateUtils';
-import { DEFAULT_EXAM_SCHEDULE } from '../../data/cbseCurriculum';
+import {
+  DEFAULT_EXAM_SCHEDULE,
+  DEFAULT_SELECTED_SUBJECTS,
+  CLASS_12_PROFILE_PRESETS,
+  getOfficialSubjectsForClass,
+} from '../../data/cbseCurriculum';
+import { getEarliestExamDateForSubjects } from '../../data/cbseDateSheet2027';
+import { AnimatedCheckbox } from '../animate-ui/MotionPrimitives';
 
 export const FirstRunModal: React.FC = () => {
   const { settings, saveSettings, loadPresetForCurrentDate, currentDayType } = useApp();
 
   const [name, setName] = useState(settings.name || 'Operative');
   const [studentClass, setStudentClass] = useState<StudentClass>(settings.studentClass || '12');
+  const [selectedSubjects, setSelectedSubjects] = useState<string[]>(
+    settings.selectedSubjects && settings.selectedSubjects.length > 0
+      ? settings.selectedSubjects
+      : DEFAULT_SELECTED_SUBJECTS[settings.studentClass || '12']
+  );
   const [academicYear, setAcademicYear] = useState('2026–27');
-  const [board, setBoard] = useState('CBSE');
   const [todayDateInput, setTodayDateInput] = useState(getTodayDateString());
   const [wakeTime, setWakeTime] = useState(settings.wakeTime || '05:30');
   const [sleepTime, setSleepTime] = useState(settings.sleepTime || '22:30');
   const [schoolDays, setSchoolDays] = useState<number[]>(settings.schoolDays || [1, 2, 3, 4, 5, 6]);
   const [schoolStartTime, setSchoolStartTime] = useState(settings.schoolStartTime || '06:00');
   const [schoolEndTime, setSchoolEndTime] = useState(settings.schoolEndTime || '15:00');
-  const [coachingSchedule, setCoachingSchedule] = useState(settings.coachingSchedule || 'None / Self-Directed Deep Work');
-  const [academicGoals, setAcademicGoals] = useState(settings.academicGoals.join('\n'));
-  const [fitnessGoals, setFitnessGoals] = useState(settings.fitnessGoals.join('\n'));
-  const [personalGoals, setPersonalGoals] = useState(settings.personalGoals.join('\n'));
+  const [coachingSchedule, setCoachingSchedule] = useState(
+    settings.coachingSchedule || 'None / Self-Directed Deep Work'
+  );
   const [initialPreset, setInitialPreset] = useState<DayType>(currentDayType || 'SCHOOL');
 
+  const availableSubjects = useMemo(
+    () => getOfficialSubjectsForClass(studentClass),
+    [studentClass]
+  );
+
   const daysMap = [
-    { label: 'SUN', value: 0 },
-    { label: 'MON', value: 1 },
-    { label: 'TUE', value: 2 },
-    { label: 'WED', value: 3 },
-    { label: 'THU', value: 4 },
-    { label: 'FRI', value: 5 },
-    { label: 'SAT', value: 6 },
+    { label: 'Sun', value: 0 },
+    { label: 'Mon', value: 1 },
+    { label: 'Tue', value: 2 },
+    { label: 'Wed', value: 3 },
+    { label: 'Thu', value: 4 },
+    { label: 'Fri', value: 5 },
+    { label: 'Sat', value: 6 },
   ];
+
+  const handleClassSwitch = (cls: StudentClass) => {
+    setStudentClass(cls);
+    setSelectedSubjects(DEFAULT_SELECTED_SUBJECTS[cls]);
+  };
+
+  const toggleSubject = (subjectId: string) => {
+    setSelectedSubjects((prev) => {
+      if (prev.includes(subjectId)) {
+        if (prev.length <= 1) return prev; // Keep at least 1 subject active
+        return prev.filter((id) => id !== subjectId);
+      }
+      return [...prev, subjectId];
+    });
+  };
 
   const toggleSchoolDay = (dayVal: number) => {
     if (schoolDays.includes(dayVal)) {
@@ -47,14 +77,21 @@ export const FirstRunModal: React.FC = () => {
     e.preventDefault();
 
     const defaultExam = DEFAULT_EXAM_SCHEDULE[studentClass];
+    const finalSubjects =
+      selectedSubjects.length > 0 ? selectedSubjects : DEFAULT_SELECTED_SUBJECTS[studentClass];
+    const earliestExam = getEarliestExamDateForSubjects(studentClass, finalSubjects);
+    const chosenNames = availableSubjects
+      .filter((s) => finalSubjects.includes(s.id))
+      .map((s) => s.name);
 
     await saveSettings({
       name: name.trim() || 'Operative',
       studentClass,
+      selectedSubjects: finalSubjects,
       academicYear,
-      board,
+      board: 'CBSE',
       simulatedTodayDate: todayDateInput !== getTodayDateString() ? todayDateInput : '',
-      examDate: defaultExam.examStartDate,
+      examDate: earliestExam || defaultExam.examStartDate,
       examDateType: defaultExam.examDateType,
       wakeTime,
       sleepTime,
@@ -62,301 +99,271 @@ export const FirstRunModal: React.FC = () => {
       schoolStartTime,
       schoolEndTime,
       coachingSchedule: coachingSchedule.trim(),
-      academicGoals: academicGoals.split('\n').map((g) => g.trim()).filter(Boolean),
-      fitnessGoals: fitnessGoals.split('\n').map((g) => g.trim()).filter(Boolean),
-      personalGoals: personalGoals.split('\n').map((g) => g.trim()).filter(Boolean),
+      academicGoals:
+        chosenNames.length > 0
+          ? [`Master ${chosenNames.slice(0, 3).join(', ')} & remaining selected subjects`, 'Top tier CBSE 2027 board score']
+          : settings.academicGoals,
       hasCompletedInit: true,
     });
 
-    // Populate today's schedule according to preset
     await loadPresetForCurrentDate(initialPreset);
   };
 
+  const inputClass =
+    'w-full px-3 py-2 rounded-lg bg-[#090a0f] border border-white/[0.08] text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-violet-500/60 transition-colors';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4 overflow-y-auto">
-      <div className="w-full max-w-2xl bg-[#090b14] border border-violet-500/40 rounded-lg shadow-2xl p-6 sm:p-8 font-mono my-8 text-slate-200">
-        <div className="flex items-center gap-3 border-b border-slate-800 pb-4 mb-6">
-          <div className="p-2 rounded bg-violet-950/60 border border-violet-500/50 text-violet-300">
-            <ShieldAlert className="w-6 h-6" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto">
+      <div className="w-full max-w-2xl bg-[#11131b] border border-white/[0.09] rounded-2xl shadow-2xl p-6 sm:p-8 my-8 text-slate-200">
+        <div className="flex items-center gap-3.5 border-b border-white/[0.07] pb-5 mb-6">
+          <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-300 flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-base sm:text-lg font-bold tracking-widest text-white">
-              WINTER ARC INITIALIZATION
+            <h1 className="text-lg sm:text-xl font-semibold text-white tracking-tight">
+              Set Up Your Winter Arc Profile
             </h1>
-            <p className="text-xs text-violet-400">
-              DISCIPLINE SYSTEM PROTOCOL SETUP // 規律体系初期設定
+            <p className="text-xs text-slate-400 mt-0.5">
+              Choose your CBSE class, subjects, and daily schedule — your exam timer and syllabus will adapt automatically.
             </p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6 text-xs">
-          {/* Section 0: Academic Class & Board Calibration */}
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* 1. Profile & Class */}
           <div className="space-y-3">
-            <div className="text-[11px] font-bold tracking-wider text-slate-400 uppercase border-b border-slate-800/80 pb-1 flex items-center justify-between">
-              <span>01. Academic Preparation Level (CBSE / NCERT)</span>
-              <span className="text-violet-400 font-bold">BOARD: CBSE</span>
+            <div className="text-xs font-medium text-slate-400 flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-slate-200">
+                <GraduationCap className="w-4 h-4 text-violet-400" />
+                Student Profile & Class
+              </span>
+              <span className="font-mono text-[11px] text-violet-300">CBSE {academicYear}</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <div className="sm:col-span-2">
-                <label className="block text-slate-400 mb-1">SELECT CLASS *</label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1.5">Your Name</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className={inputClass}
+                  placeholder="Enter your name"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-400 mb-1.5">CBSE Class</label>
                 <div className="grid grid-cols-4 gap-1.5">
                   {(['9', '10', '11', '12'] as StudentClass[]).map((cls) => (
                     <button
                       type="button"
                       key={cls}
-                      onClick={() => setStudentClass(cls)}
-                      className={`py-2 rounded border font-bold text-xs transition ${
+                      onClick={() => handleClassSwitch(cls)}
+                      className={`py-2 rounded-lg border text-xs font-medium transition-colors ${
                         studentClass === cls
-                          ? 'bg-violet-600 border-violet-500 text-white shadow'
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                          ? 'bg-violet-600 border-violet-500 text-white'
+                          : 'bg-[#090a0f] border-white/[0.08] text-slate-400 hover:text-white'
                       }`}
                     >
-                      CLASS {cls}
+                      {cls}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">ACADEMIC YEAR</label>
-                <input
-                  type="text"
-                  required
-                  value={academicYear}
-                  onChange={(e) => setAcademicYear(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-violet-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-400 mb-1">TODAY'S DATE</label>
+                <label className="block text-xs text-slate-400 mb-1.5">Today&apos;s Date</label>
                 <input
                   type="date"
                   required
                   value={todayDateInput}
                   onChange={(e) => setTodayDateInput(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-violet-500"
-                  title="Auto-detected device date (can be changed for testing/simulation)"
+                  className={`${inputClass} font-mono text-xs`}
                 />
               </div>
             </div>
           </div>
 
-          {/* Section 1: Identity & Circadian Lock */}
-          <div className="space-y-3">
-            <div className="text-[11px] font-bold tracking-wider text-slate-400 uppercase border-b border-slate-800/80 pb-1">
-              02. Operative Identity & Circadian Anchor
+          {/* 2. Subject Selection */}
+          <div className="space-y-3 pt-4 border-t border-white/[0.06]">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-slate-200">
+                Select Your Subjects ({selectedSubjects.length} active)
+              </span>
+              {(studentClass === '12' || studentClass === '11') && (
+                <div className="flex flex-wrap gap-1.5">
+                  {CLASS_12_PROFILE_PRESETS.slice(0, 3).map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setSelectedSubjects(preset.subjectIds)}
+                      className="text-[11px] px-2 py-1 rounded-md bg-white/[0.04] hover:bg-violet-500/20 text-slate-300 hover:text-violet-200 border border-white/[0.06] transition-colors"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-slate-400 mb-1">OPERATIVE NAME</label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-violet-500"
-                  placeholder="e.g. Ayanokoji / Kiyataka"
-                />
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {availableSubjects.map((sub) => {
+                const active = selectedSubjects.includes(sub.id);
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => toggleSubject(sub.id)}
+                    className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-colors ${
+                      active
+                        ? 'bg-violet-500/10 border-violet-500/40 text-white'
+                        : 'bg-[#090a0f]/70 border-white/[0.07] text-slate-400 hover:border-white/[0.14]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <AnimatedCheckbox checked={active} onChange={() => {}} />
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium truncate">{sub.name}</div>
+                        <div className="text-[11px] font-mono text-slate-500">
+                          {sub.code} · {sub.chapters.length} chapters
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
+          {/* 3. Circadian & School Hours */}
+          <div className="space-y-3 pt-4 border-t border-white/[0.06]">
+            <div className="text-xs font-medium text-slate-200">Daily Schedule & School Hours</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-slate-400 mb-1">WAKE-UP TIME</label>
+                <label className="block text-xs text-slate-400 mb-1">Wake Time</label>
                 <input
                   type="time"
                   required
                   value={wakeTime}
                   onChange={(e) => setWakeTime(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-violet-500"
+                  className={`${inputClass} font-mono text-xs`}
                 />
               </div>
-
               <div>
-                <label className="block text-slate-400 mb-1">SLEEP TIME</label>
+                <label className="block text-xs text-slate-400 mb-1">Sleep Time</label>
                 <input
                   type="time"
                   required
                   value={sleepTime}
                   onChange={(e) => setSleepTime(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-violet-500"
+                  className={`${inputClass} font-mono text-xs`}
                 />
               </div>
-            </div>
-          </div>
-
-          {/* Section 2: School Protocol Schedule */}
-          <div className="space-y-3">
-            <div className="text-[11px] font-bold tracking-wider text-slate-400 uppercase border-b border-slate-800/80 pb-1">
-              02. Institutional School Schedule
-            </div>
-
-            <div>
-              <label className="block text-slate-400 mb-1.5">SCHOOL DAYS (STANDARD MON–SAT)</label>
-              <div className="flex flex-wrap gap-2">
-                {daysMap.map((d) => {
-                  const isSelected = schoolDays.includes(d.value);
-                  return (
-                    <button
-                      type="button"
-                      key={d.value}
-                      onClick={() => toggleSchoolDay(d.value)}
-                      className={`px-3 py-1.5 rounded border text-xs transition-colors flex items-center gap-1.5 ${
-                        isSelected
-                          ? 'bg-violet-950/70 border-violet-500 text-violet-200'
-                          : 'bg-slate-950 border-slate-800 text-slate-500 hover:text-slate-300'
-                      }`}
-                    >
-                      {isSelected && <Check className="w-3 h-3 text-violet-400" />}
-                      <span>{d.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label className="block text-slate-400 mb-1">SCHOOL START TIME</label>
+                <label className="block text-xs text-slate-400 mb-1">School Start</label>
                 <input
                   type="time"
                   required
                   value={schoolStartTime}
                   onChange={(e) => setSchoolStartTime(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-violet-500"
+                  className={`${inputClass} font-mono text-xs`}
                 />
               </div>
-
               <div>
-                <label className="block text-slate-400 mb-1">SCHOOL END TIME</label>
+                <label className="block text-xs text-slate-400 mb-1">School End</label>
                 <input
                   type="time"
                   required
                   value={schoolEndTime}
                   onChange={(e) => setSchoolEndTime(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-violet-500"
+                  className={`${inputClass} font-mono text-xs`}
                 />
               </div>
             </div>
 
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              {daysMap.map((d) => {
+                const isSelected = schoolDays.includes(d.value);
+                return (
+                  <button
+                    type="button"
+                    key={d.value}
+                    onClick={() => toggleSchoolDay(d.value)}
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs transition-colors flex items-center gap-1 ${
+                      isSelected
+                        ? 'bg-violet-500/15 border-violet-500/40 text-violet-200'
+                        : 'bg-[#090a0f] border-white/[0.07] text-slate-500 hover:text-slate-300'
+                    }`}
+                  >
+                    {isSelected && <Check className="w-3 h-3 text-violet-400" />}
+                    <span>{d.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             <div>
-              <label className="block text-slate-400 mb-1">COACHING / TUITION SCHEDULE</label>
+              <label className="block text-xs text-slate-400 mb-1">Coaching / Study Routine</label>
               <input
                 type="text"
                 value={coachingSchedule}
                 onChange={(e) => setCoachingSchedule(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-violet-500"
-                placeholder="e.g. Physics Tuition MWF 16:30 - 18:00 or None"
+                className={inputClass}
+                placeholder="e.g. Self-Directed Deep Work"
               />
             </div>
           </div>
 
-          {/* Section 3: Goals Matrix */}
-          <div className="space-y-3">
-            <div className="text-[11px] font-bold tracking-wider text-slate-400 uppercase border-b border-slate-800/80 pb-1">
-              03. Strategic Objectives (Winter Arc Pillars)
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-slate-400 mb-1">ACADEMIC GOALS (1 per line)</label>
-                <textarea
-                  rows={3}
-                  value={academicGoals}
-                  onChange={(e) => setAcademicGoals(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-violet-500 resize-none text-[11px]"
-                  placeholder="Master Syllabus..."
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-400 mb-1">FITNESS GOALS (1 per line)</label>
-                <textarea
-                  rows={3}
-                  value={fitnessGoals}
-                  onChange={(e) => setFitnessGoals(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-violet-500 resize-none text-[11px]"
-                  placeholder="Calisthenics, 100 pushups..."
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-400 mb-1">PERSONAL DEV GOALS</label>
-                <textarea
-                  rows={3}
-                  value={personalGoals}
-                  onChange={(e) => setPersonalGoals(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-violet-500 resize-none text-[11px]"
-                  placeholder="Coding, strategy, zero distraction..."
-                />
-              </div>
+          {/* 4. Initial Day Template */}
+          <div className="space-y-2.5 pt-4 border-t border-white/[0.06]">
+            <div className="text-xs font-medium text-slate-200">Today&apos;s Starting Plan</div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {[
+                {
+                  id: 'SCHOOL' as DayType,
+                  title: 'School Day',
+                  desc: 'School block + afternoon deep study & training',
+                },
+                {
+                  id: 'HOLIDAY' as DayType,
+                  title: 'Holiday Intensive',
+                  desc: 'Full-day study blocks, workout & revision',
+                },
+                {
+                  id: 'CUSTOM' as DayType,
+                  title: 'Blank Canvas',
+                  desc: 'Start empty and schedule your own blocks',
+                },
+              ].map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setInitialPreset(preset.id)}
+                  className={`p-3 rounded-xl border text-left transition-colors ${
+                    initialPreset === preset.id
+                      ? 'border-violet-500/50 bg-violet-500/10 text-white'
+                      : 'border-white/[0.07] bg-[#090a0f]/70 text-slate-400 hover:border-white/[0.14]'
+                  }`}
+                >
+                  <div className="text-xs font-semibold">{preset.title}</div>
+                  <div className="text-[11px] text-slate-400 mt-1 leading-snug">{preset.desc}</div>
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Section 4: Initial Day Preset */}
-          <div className="space-y-2">
-            <div className="text-[11px] font-bold tracking-wider text-slate-400 uppercase border-b border-slate-800/80 pb-1">
-              04. Today's Initial Plan Preset
-            </div>
-            <div className="grid grid-cols-3 gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => setInitialPreset('SCHOOL')}
-                className={`p-3 rounded border text-left transition-all ${
-                  initialPreset === 'SCHOOL'
-                    ? 'border-violet-500 bg-violet-950/40 text-violet-200'
-                    : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700'
-                }`}
-              >
-                <div className="font-bold text-[11px]">[SCHOOL DAY]</div>
-                <div className="text-[10px] text-slate-400 mt-1">
-                  06:00-15:00 School, followed by Deep Work, Training, Revision
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setInitialPreset('HOLIDAY')}
-                className={`p-3 rounded border text-left transition-all ${
-                  initialPreset === 'HOLIDAY'
-                    ? 'border-violet-500 bg-violet-950/40 text-violet-200'
-                    : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700'
-                }`}
-              >
-                <div className="font-bold text-[11px]">[HOLIDAY INTENSIVE]</div>
-                <div className="text-[10px] text-slate-400 mt-1">
-                  Morning workout, Academic Deep Work I & II, Coding, Reading
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setInitialPreset('CUSTOM')}
-                className={`p-3 rounded border text-left transition-all ${
-                  initialPreset === 'CUSTOM'
-                    ? 'border-violet-500 bg-violet-950/40 text-violet-200'
-                    : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700'
-                }`}
-              >
-                <div className="font-bold text-[11px]">[CUSTOM DAY]</div>
-                <div className="text-[10px] text-slate-400 mt-1">
-                  Blank canvas for self-constructed schedule blocks
-                </div>
-              </button>
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
-            <span className="text-[11px] text-slate-400">
-              Settings and schedules can be modified at any time in Settings.
+          <div className="pt-4 border-t border-white/[0.07] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span className="text-xs text-slate-500">
+              You can change your subjects, schedule, or log out anytime in Settings.
             </span>
 
             <button
               type="submit"
-              className="px-5 py-2.5 rounded bg-violet-600 hover:bg-violet-500 text-white font-bold flex items-center gap-2 shadow-[0_0_15px_rgba(139,92,246,0.3)] transition"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
             >
-              <span>INITIALIZE ARC</span>
+              <span>Launch Workspace</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

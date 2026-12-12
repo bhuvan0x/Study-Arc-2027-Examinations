@@ -11,11 +11,13 @@ import { addDaysToDate, getTodayDateString } from './dateUtils';
 import { OFFICIAL_INDIAN_HOLIDAYS_2026_2027 } from '../data/indianHolidays';
 
 export function calculateExamCountdown(todayDateStr: string, examDateStr: string) {
-  const [ty, tm, td] = todayDateStr.split('-').map(Number);
-  const [ey, em, ed] = examDateStr.split('-').map(Number);
+  const safeToday = todayDateStr && todayDateStr.includes('-') ? todayDateStr : getTodayDateString();
+  const safeExam = examDateStr && examDateStr.includes('-') ? examDateStr : '2027-02-16';
+  const [ty, tm, td] = safeToday.split('-').map(Number);
+  const [ey, em, ed] = safeExam.split('-').map(Number);
 
-  const today = new Date(ty, tm - 1, td);
-  const exam = new Date(ey, em - 1, ed);
+  const today = new Date(ty || 2026, (tm || 1) - 1, td || 1);
+  const exam = new Date(ey || 2027, (em || 2) - 1, ed || 16);
 
   const diffMs = exam.getTime() - today.getTime();
   const totalDays = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
@@ -27,6 +29,67 @@ export function calculateExamCountdown(todayDateStr: string, examDateStr: string
     daysRemaining: totalDays,
     weeksRemaining: weeks,
     monthsRemaining: months,
+  };
+}
+
+export interface PreciseCountdown {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  totalMs: number;
+  isPast: boolean;
+  isToday: boolean;
+}
+
+/**
+ * Live ticking countdown anchored to official CBSE 10:30 AM IST (+05:30) exam start time.
+ * If a simulatedTodayDate is active, offsets from simulated date preserving live clock time.
+ */
+export function calculatePreciseExamCountdown(
+  examDateStr: string,
+  simulatedTodayDate?: string
+): PreciseCountdown {
+  const safeExam = examDateStr && examDateStr.includes('-') ? examDateStr : '2027-02-16';
+  // Official CBSE exam start: 10:30:00 AM IST (+05:30)
+  const targetMs = new Date(`${safeExam}T10:30:00+05:30`).getTime();
+
+  let nowMs = Date.now();
+  if (simulatedTodayDate && simulatedTodayDate.includes('-')) {
+    const now = new Date();
+    const [sy, sm, sd] = simulatedTodayDate.split('-').map(Number);
+    const sim = new Date(sy, sm - 1, sd, now.getHours(), now.getMinutes(), now.getSeconds());
+    nowMs = sim.getTime();
+  }
+
+  const diffMs = targetMs - nowMs;
+  if (!Number.isFinite(diffMs) || diffMs <= 0) {
+    const todayStr = simulatedTodayDate || getTodayDateString();
+    return {
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      totalMs: 0,
+      isPast: todayStr > safeExam,
+      isToday: todayStr === safeExam,
+    };
+  }
+
+  const totalSeconds = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  return {
+    days,
+    hours,
+    minutes,
+    seconds,
+    totalMs: diffMs,
+    isPast: false,
+    isToday: days === 0,
   };
 }
 
@@ -43,7 +106,7 @@ export function computeAcademicPlanMetrics(
   subjects: AcademicSubject[],
   calendarEvents: CalendarEvent[] = []
 ): PreparationPlanMetrics {
-  const examStartDate = settings.examDate || '2027-02-15';
+  const examStartDate = settings.examDate || '2027-02-16';
   const countdown = calculateExamCountdown(todayDateStr, examStartDate);
   const totalCalendarDays = countdown.daysRemaining;
 
@@ -215,7 +278,12 @@ export function computeAcademicPlanMetrics(
   if (settings.examDateType === 'OFFICIAL') {
     alerts.push({
       type: 'INFO',
-      message: 'Official CBSE board datesheet locked. Real-time timetable active.',
+      message: 'Official CBSE 2027 board datesheet locked. Real-time timetable active.',
+    });
+  } else if (settings.examDateType === 'CUSTOM') {
+    alerts.push({
+      type: 'INFO',
+      message: 'Custom exam countdown date active. Study capacity and buffer adjusted automatically.',
     });
   } else {
     alerts.push({
@@ -265,25 +333,26 @@ export function computeAcademicPlanMetrics(
   };
 }
 
-// Balanced Daily Subject Rotation generator
-export function getRecommendedDailySubjects(dayOfWeek: number): string[] {
-  // Day of week: 0=Sun, 1=Mon, ..., 6=Sat
-  // Alternates quantitative with conceptual/descriptive
-  switch (dayOfWeek) {
-    case 1: // Monday
-      return ['Physics', 'Chemistry'];
-    case 2: // Tuesday
-      return ['Mathematics', 'English Core'];
-    case 3: // Wednesday
-      return ['Chemistry', 'Physics'];
-    case 4: // Thursday
-      return ['Mathematics', 'Computer Science'];
-    case 5: // Friday
-      return ['Physics', 'English Core'];
-    case 6: // Saturday
-      return ['Chemistry', 'Mathematics'];
-    case 0: // Sunday
-    default:
-      return ['Full Revision Block', 'Subject Mock Test'];
+// Balanced Daily Subject Rotation generator (adapts dynamically to the user's selected subjects)
+export function getRecommendedDailySubjects(
+  dayOfWeek: number,
+  activeSubjectNames?: string[]
+): string[] {
+  if (dayOfWeek === 0) {
+    return ['Full Revision Block', 'Subject Mock Test'];
   }
+
+  const pool =
+    activeSubjectNames && activeSubjectNames.length > 0
+      ? activeSubjectNames
+      : ['Physics', 'Chemistry', 'Mathematics', 'English Core', 'Physical Education'];
+
+  if (pool.length === 1) return [pool[0]];
+
+  // Pair subjects cleanly across Mon (1) .. Sat (6)
+  const firstIdx = ((dayOfWeek - 1) * 2) % pool.length;
+  const secondIdx = (firstIdx + 1) % pool.length;
+  return pool[firstIdx] === pool[secondIdx]
+    ? [pool[firstIdx]]
+    : [pool[firstIdx], pool[secondIdx]];
 }

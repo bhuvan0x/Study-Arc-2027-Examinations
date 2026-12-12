@@ -7,8 +7,9 @@ import {
   ReadinessState,
   Chapter,
 } from '../../types/academic';
-import { calculateExamCountdown, getRecommendedDailySubjects } from '../../utils/academicEngine';
+import { calculateExamCountdown } from '../../utils/academicEngine';
 import { formatDateShort, getTodayDateString } from '../../utils/dateUtils';
+import { ExamCountdownSection } from '../academic/ExamCountdownSection';
 import {
   GraduationCap,
   Calendar,
@@ -73,10 +74,16 @@ export const AcademicCommandCenter: React.FC = () => {
 
   const countdown = calculateExamCountdown(effectiveToday, settings.examDate);
 
+  // Ensure selectedSubjectId stays valid if subjects change in Settings
+  const effectiveSelectedSubjectId =
+    selectedSubjectId === 'ALL' || academicSubjects.some((s) => s.id === selectedSubjectId)
+      ? selectedSubjectId
+      : 'ALL';
+
   // Filter chapters
   const allChapters = academicSubjects.flatMap((s) => s.chapters);
   const filteredChapters = allChapters.filter((ch) => {
-    if (selectedSubjectId !== 'ALL' && ch.subjectId !== selectedSubjectId) return false;
+    if (effectiveSelectedSubjectId !== 'ALL' && ch.subjectId !== effectiveSelectedSubjectId) return false;
     const finalDiff = ch.userDifficulty || ch.systemDifficulty;
     if (difficultyFilter !== 'ALL' && finalDiff !== difficultyFilter) return false;
     if (readinessFilter !== 'ALL' && ch.readinessState !== readinessFilter) return false;
@@ -203,6 +210,14 @@ export const AcademicCommandCenter: React.FC = () => {
           <button onClick={() => setUpdateNotification(null)} className="text-violet-400 hover:text-white">✕</button>
         </div>
       )}
+
+      {/* Official 2027 CBSE Exam Date Sheet Analyzer & Live Day Timer */}
+      <div className="font-sans">
+        <ExamCountdownSection
+          variant="academics"
+          onSelectSubject={(subjectId) => setSelectedSubjectId(subjectId)}
+        />
+      </div>
 
       {/* 2. Prominent Board Examination Countdown & Window Audit */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

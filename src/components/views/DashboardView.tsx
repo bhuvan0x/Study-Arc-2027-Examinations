@@ -1,32 +1,43 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
-import {
-  getCurrentTimeMinutes,
-  getCurrentTimeHHMMSS,
-  timeStringToMinutes,
-  formatMinutes,
-  isTimeInRange,
-  formatDateDisplay,
-  formatDateShort,
-} from '../../utils/dateUtils';
-import { Task, DailyObjective } from '../../types';
 import { DisciplineScoreDial } from '../dashboard/DisciplineScoreDial';
+import { ExamCountdownSection } from '../academic/ExamCountdownSection';
 import {
-  CheckCircle2,
-  Circle,
-  Plus,
+  SlidingNumber,
+  MotionEffect,
+  AnimatedCheckbox,
+  AnimatedProgress,
+  SpotlightSurface,
+} from '../animate-ui/MotionPrimitives';
+import {
+  getCircadianPhase,
+  computeWorkloadBudget,
+} from '../../utils/cognitiveEngine';
+import {
+  formatDisplayDate,
+  formatTime12h,
+  getCurrentTimeMinutes,
+  parseTimeToMinutes,
+  addDaysToDate,
+} from '../../utils/dateUtils';
+import { calculateDailyDisciplineScore } from '../../utils/scoring';
+import { Task } from '../../types';
+import {
   Play,
+  Plus,
+  Sunrise,
+  Moon,
   ArrowRight,
-  Flame,
-  Award,
-  BookOpen,
-  Dumbbell,
   Clock,
   Sparkles,
-  Edit2,
+  CalendarClock,
+  Check,
+  Pencil,
   Trash2,
-  Crosshair,
+  AudioLines,
+  BookOpen,
 } from 'lucide-react';
 
 interface DashboardViewProps {
@@ -36,6 +47,17 @@ interface DashboardViewProps {
   onOpenNightReport: () => void;
   onOpenScoreBreakdown: () => void;
 }
+
+const CATEGORY_LABELS: Record<Task['category'], string> = {
+  ACADEMICS: 'Academics',
+  FITNESS: 'Fitness',
+  CODING: 'Coding',
+  PROJECT: 'Project',
+  READING: 'Reading',
+  PERSONAL: 'Personal',
+  RECOVERY: 'Recovery',
+  OTHER: 'Other',
+};
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenTaskModal,
@@ -49,776 +71,819 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     currentDate,
     effectiveToday,
     dayNumber,
-    currentDayType,
     currentPlan,
+    currentDayType,
     tasks,
     objectives,
     focusSessions,
+    allTasks,
+    allObjectives,
+    allFocusSessions,
     disciplineBreakdown,
     streakStats,
-    academicMetrics,
     whiteRoomMode,
     toggleTaskComplete,
+    createOrUpdateTask,
+    updatePrimaryObjective,
     createObjective,
     toggleObjective,
     deleteObjective,
-    updatePrimaryObjective,
     setActiveView,
+    knowledgeEntries,
+    academicMetrics,
   } = useApp();
 
-  const { todayFocusMinutes, focusGoals } = useFocus();
+  const { launchFocusFromTask } = useFocus();
 
-  const [currentTimeMinutes, setCurrentTimeMinutes] = useState(getCurrentTimeMinutes());
-  const [digitalTime, setDigitalTime] = useState(getCurrentTimeHHMMSS());
-  const [isEditingPrimary, setIsEditingPrimary] = useState(false);
-  const [primaryInput, setPrimaryInput] = useState(currentPlan.primaryObjective || '');
+  const [nowMinutes, setNowMinutes] = useState(getCurrentTimeMinutes());
+  const [clockLabel, setClockLabel] = useState('');
+  const [editingPrimary, setEditingPrimary] = useState(false);
+  const [primaryDraft, setPrimaryDraft] = useState(currentPlan.primaryObjective || '');
   const [newObjectiveText, setNewObjectiveText] = useState('');
-  const [newObjectiveType, setNewObjectiveType] = useState<DailyObjective['type']>('SECONDARY');
+  const [rolloverNotice, setRolloverNotice] = useState<string | null>(null);
 
-  // Sync clock every second
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTimeMinutes(getCurrentTimeMinutes());
-      setDigitalTime(getCurrentTimeHHMMSS());
-    }, 1000);
+    setPrimaryDraft(currentPlan.primaryObjective || '');
+  }, [currentPlan.primaryObjective]);
+
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date();
+      setNowMinutes(now.getHours() * 60 + now.getMinutes());
+      setClockLabel(
+        now.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      );
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 15000);
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    setPrimaryInput(currentPlan.primaryObjective || '');
-  }, [currentPlan.primaryObjective]);
+  // Active & Next scheduled tasks
+  const { currentBlock, nextBlock } = useMemo(() => {
+    let active: Task | null = null;
+    let upcoming: Task | null = null;
 
-  // Determine current active task and next upcoming task
-  const sortedTasks = [...tasks].sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+    for (const task of tasks) {
+      const start = parseTimeToMinutes(task.startTime);
+      const end = parseTimeToMinutes(task.endTime);
+      if (nowMinutes >= start && nowMinutes < end) {
+        active = task;
+      } else if (!upcoming && start > nowMinutes && !task.completed) {
+        upcoming = task;
+      }
+    }
+    return { currentBlock: active, nextBlock: upcoming };
+  }, [tasks, nowMinutes]);
 
-  const currentTask = sortedTasks.find((t) =>
-    isTimeInRange(t.startTime, t.endTime, currentTimeMinutes)
+  // Task completion counts & total planned duration
+  const completedTasksCount = useMemo(() => tasks.filter((t) => t.completed).length, [tasks]);
+  const incompleteTasks = useMemo(() => tasks.filter((t) => !t.completed), [tasks]);
+  const totalPlannedMinutes = useMemo(() => {
+    return tasks
+      .filter((t) => t.category !== 'RECOVERY')
+      .reduce((acc, t) => {
+        const diff = parseTimeToMinutes(t.endTime) - parseTimeToMinutes(t.startTime);
+        return acc + (diff > 0 ? diff : t.estimatedDurationMinutes || 45);
+      }, 0);
+  }, [tasks]);
+
+  const totalFocusMinutes = useMemo(
+    () => focusSessions.reduce((acc, s) => acc + (s.durationMinutes || 0), 0),
+    [focusSessions]
   );
 
-  const nextTask = sortedTasks.find((t) => {
-    const startM = timeStringToMinutes(t.startTime);
-    return startM > currentTimeMinutes;
-  });
+  // Endel-inspired circadian cognitive phase
+  const circadian = useMemo(
+    () => getCircadianPhase(settings.wakeTime, settings.sleepTime, nowMinutes),
+    [settings.wakeTime, settings.sleepTime, nowMinutes]
+  );
 
-  // Calculate study, exercise, and focus hours today
-  const studyMinutes = tasks
-    .filter((t) => (t.category === 'ACADEMICS' || t.category === 'CODING') && t.completed)
-    .reduce((acc, t) => acc + (t.actualDurationMinutes || t.estimatedDurationMinutes || 0), 0);
+  // Sunsama-inspired realistic daily workload budget
+  const budget = useMemo(
+    () => computeWorkloadBudget(settings, currentDayType, totalPlannedMinutes),
+    [settings, currentDayType, totalPlannedMinutes]
+  );
 
-  const exerciseMinutes = tasks
-    .filter((t) => t.category === 'FITNESS' && t.completed)
-    .reduce((acc, t) => acc + (t.actualDurationMinutes || t.estimatedDurationMinutes || 0), 0);
-
-  const totalFocusMinutes = focusSessions.reduce((acc, f) => acc + f.durationMinutes, 0);
-
-  // Group objectives
-  const primaryObjectives = objectives.filter((o) => o.type === 'PRIMARY');
-  const secondaryObjectives = objectives.filter((o) => o.type === 'SECONDARY');
-  const nonNegotiables = objectives.filter((o) => o.type === 'NON_NEGOTIABLE');
-
-  const handleSavePrimary = () => {
-    if (primaryInput.trim()) {
-      updatePrimaryObjective(primaryInput.trim());
-      setIsEditingPrimary(false);
+  // Whoop/GitHub-inspired 14-day consistency strip
+  const consistency14d = useMemo(() => {
+    const days: { date: string; shortLabel: string; score: number; isCurrent: boolean }[] = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = addDaysToDate(effectiveToday, -i);
+      const dTasks = allTasks.filter((t) => t.date === d);
+      const dObjs = allObjectives.filter((o) => o.date === d);
+      const dFocus = allFocusSessions.filter((f) => f.date === d);
+      const res = calculateDailyDisciplineScore(dTasks, dObjs, dFocus);
+      const parsed = new Date(`${d}T00:00:00`);
+      const shortLabel = parsed.toLocaleDateString([], { weekday: 'narrow' });
+      days.push({
+        date: d,
+        shortLabel,
+        score: dTasks.length === 0 && dFocus.length === 0 ? 0 : Math.round(res.score),
+        isCurrent: d === currentDate,
+      });
     }
+    return days;
+  }, [effectiveToday, allTasks, allObjectives, allFocusSessions, currentDate]);
+
+  // Knowledge entries due for spaced repetition review
+  const dueReviewsCount = useMemo(
+    () => knowledgeEntries.filter((k) => k.nextReviewDate <= effectiveToday).length,
+    [knowledgeEntries, effectiveToday]
+  );
+
+  // Sunsama Rollover: defer unfinished tasks to tomorrow
+  const handleDeferUnfinished = async () => {
+    if (incompleteTasks.length === 0) return;
+    const tomorrow = addDaysToDate(currentDate, 1);
+    for (const task of incompleteTasks) {
+      await createOrUpdateTask({
+        ...task,
+        date: tomorrow,
+      });
+    }
+    setRolloverNotice(
+      `Moved ${incompleteTasks.length} unfinished ${
+        incompleteTasks.length === 1 ? 'task' : 'tasks'
+      } to ${formatDisplayDate(tomorrow)}`
+    );
+    setTimeout(() => setRolloverNotice(null), 4000);
   };
 
-  const handleAddObjective = (e: React.FormEvent) => {
+  const handleSavePrimaryObjective = async () => {
+    const clean = primaryDraft.trim();
+    if (clean) {
+      await updatePrimaryObjective(clean);
+    }
+    setEditingPrimary(false);
+  };
+
+  const handleAddObjective = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newObjectiveText.trim()) {
-      createObjective(newObjectiveType, newObjectiveText.trim());
-      setNewObjectiveText('');
-    }
+    const clean = newObjectiveText.trim();
+    if (!clean) return;
+    await createObjective('SECONDARY', clean);
+    setNewObjectiveText('');
   };
+
+  const handleStartFocus = (task: Task) => {
+    launchFocusFromTask(task);
+    setActiveView('focus');
+  };
+
+  const dayTypeLabel =
+    currentDayType === 'SCHOOL'
+      ? 'School day'
+      : currentDayType === 'HOLIDAY'
+      ? 'Holiday'
+      : 'Custom schedule';
+
+  const surfaceClass = whiteRoomMode
+    ? 'bg-[#0e0e0e] border-neutral-800'
+    : 'bg-[#11131b] border-white/[0.07]';
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto font-mono">
-      {/* 1. Tactical Command Hero / Status Header */}
-      <div className={`rounded-lg border p-5 sm:p-6 transition-colors shadow-lg ${
-        whiteRoomMode
-          ? 'bg-neutral-950 border-neutral-700 text-neutral-100'
-          : 'bg-[#090b14]/90 border-slate-800 text-slate-100 backdrop-blur-md'
-      }`}>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+    <div className="space-y-6 max-w-6xl mx-auto">
+      {/* Top Focal Bar */}
+      <MotionEffect delay={0}>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="text-xs font-bold tracking-widest text-violet-400 uppercase">
-                WINTER ARC STATUS
-              </span>
-              <span className="text-slate-600">/</span>
-              <span className="text-xs text-slate-400">{formatDateDisplay(currentDate)}</span>
-              <span className="text-slate-600">/</span>
-              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700/80 text-slate-300">
-                {currentDayType} PROTOCOL
-              </span>
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1 flex items-center gap-3">
-              <span>DAY {dayNumber}</span>
-              <span className="text-xs sm:text-sm font-normal text-slate-400 font-mono">
-                [{digitalTime}]
-              </span>
-            </div>
+            <p className="text-xs text-slate-500 font-mono tabular-nums">
+              Day {dayNumber} · {formatDisplayDate(currentDate)} · {dayTypeLabel}
+            </p>
+            <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-white mt-1">
+              Good work ahead, {settings.name || 'Operator'}
+            </h1>
           </div>
 
-          {/* Quick Core Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-            <button
-              onClick={onOpenScoreBreakdown}
-              className="p-3 rounded bg-slate-950 border border-slate-800/80 text-left hover:border-violet-500/50 transition group"
-            >
-              <div className="text-[10px] text-slate-400 uppercase flex items-center justify-between">
-                <span>DISCIPLINE</span>
-                <Award className="w-3 h-3 text-violet-400" />
-              </div>
-              <div className="text-xl font-bold text-violet-300 group-hover:text-violet-200">
-                {disciplineBreakdown.score}%
-              </div>
-              <div className="text-[9px] text-slate-400">Target ≥ 75%</div>
-            </button>
-
-            <div className="p-3 rounded bg-slate-950 border border-slate-800/80">
-              <div className="text-[10px] text-slate-400 uppercase flex items-center justify-between">
-                <span>COMPLETION</span>
-                <CheckCircle2 className="w-3 h-3 text-blue-400" />
-              </div>
-              <div className="text-xl font-bold text-blue-300">
-                {disciplineBreakdown.taskCompletionPercent}%
-              </div>
-              <div className="text-[9px] text-slate-400">
-                {disciplineBreakdown.completedTasks}/{disciplineBreakdown.totalTasks} tasks
-              </div>
-            </div>
-
-            <div className="p-3 rounded bg-slate-950 border border-slate-800/80">
-              <div className="text-[10px] text-slate-400 uppercase flex items-center justify-between">
-                <span>STREAK</span>
-                <Flame className="w-3 h-3 text-emerald-400" />
-              </div>
-              <div className="text-xl font-bold text-emerald-300">
-                {streakStats.currentStreak} DAYS
-              </div>
-              <div className="text-[9px] text-slate-400">Max: {streakStats.longestStreak}d</div>
-            </div>
-
-            <div className="p-3 rounded bg-slate-950 border border-slate-800/80">
-              <div className="text-[10px] text-slate-400 uppercase flex items-center justify-between">
-                <span>FOCUS LOG</span>
-                <Clock className="w-3 h-3 text-amber-400" />
-              </div>
-              <div className="text-xl font-bold text-amber-300">
-                {formatMinutes(totalFocusMinutes)}
-              </div>
-              <div className="text-[9px] text-slate-400">{focusSessions.length} sessions</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Tactical Directive (Primary Objective Banner) */}
-        <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex-1">
-            <div className="text-[10px] font-bold tracking-widest text-violet-400 uppercase mb-0.5">
-              TODAY'S STRATEGIC OBJECTIVE
-            </div>
-            {isEditingPrimary ? (
-              <div className="flex items-center gap-2 mt-1">
-                <input
-                  type="text"
-                  value={primaryInput}
-                  onChange={(e) => setPrimaryInput(e.target.value)}
-                  className="flex-1 px-3 py-1.5 bg-slate-950 border border-violet-500 rounded text-slate-100 text-xs focus:outline-none"
-                  autoFocus
-                />
-                <button
-                  onClick={handleSavePrimary}
-                  className="px-3 py-1.5 bg-violet-600 text-white rounded text-xs hover:bg-violet-500"
-                >
-                  LOCK
-                </button>
-                <button
-                  onClick={() => setIsEditingPrimary(false)}
-                  className="px-3 py-1.5 bg-slate-800 text-slate-300 rounded text-xs hover:bg-slate-700"
-                >
-                  CANCEL
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 group">
-                <span className="text-sm sm:text-base font-semibold text-white font-sans italic">
-                  "{currentPlan.primaryObjective || 'Execute the plan. No negotiation.'}"
-                </span>
-                <button
-                  onClick={() => setIsEditingPrimary(true)}
-                  className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-white transition"
-                  title="Modify Strategic Directive"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 self-end sm:self-auto">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-mono tabular-nums text-slate-400 mr-2">
+              {clockLabel}
+            </span>
             <button
               onClick={onOpenMorningBrief}
-              className="px-3 py-1.5 rounded text-xs border border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white hover:bg-slate-800 transition"
+              className="flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] transition-colors"
             >
-              MORNING BRIEF
+              <Sunrise className="w-3.5 h-3.5 text-amber-400" />
+              Morning Brief
             </button>
             <button
               onClick={onOpenNightReport}
-              className="px-3 py-1.5 rounded text-xs border border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white hover:bg-slate-800 transition"
+              className="flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] transition-colors"
             >
-              NIGHT REPORT
+              <Moon className="w-3.5 h-3.5 text-indigo-400" />
+              Night Report
             </button>
           </div>
         </div>
-      </div>
+      </MotionEffect>
 
-      {/* Mathematical Discipline Score Dial & Vector Card (Figure 1) */}
-      <DisciplineScoreDial
-        breakdown={disciplineBreakdown}
-        onOpenBreakdown={onOpenScoreBreakdown}
-        whiteRoomMode={whiteRoomMode}
-      />
-
-      {/* CBSE Academic Engine Strategic Card */}
-      <div className="p-4 rounded-lg border border-violet-500/30 bg-[#090b14]/90 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded bg-violet-950/60 border border-violet-500/40 text-violet-300">
-            <BookOpen className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-violet-400 uppercase tracking-widest">
-                CBSE CLASS {settings.studentClass} PREPARATION
-              </span>
-              <span className="text-slate-600">·</span>
-              <span className="text-[10px] text-amber-300 font-bold">
-                {academicMetrics.totalCalendarDays} DAYS TO EXAM
-              </span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-900 border border-slate-800 text-slate-400">
-                {settings.examDateType}
-              </span>
-            </div>
-            <div className="text-sm font-bold text-white mt-0.5">
-              Syllabus Completion: {academicMetrics.syllabusCompletionPercent}% · Target Finish: {formatDateShort(academicMetrics.recommendedSyllabusCompletionDate)}
-            </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
-              Revision Buffer: {academicMetrics.revisionBufferDays} days reserved before {formatDateShort(settings.examDate)}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 self-end md:self-auto">
-          <button
-            onClick={() => setActiveView('academics')}
-            className="px-3 py-1.5 rounded bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs flex items-center gap-1.5 transition shadow"
-          >
-            <span>ACADEMIC ENGINE</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Focus Lab Protocol & Target Banner */}
-      <div className="p-4 rounded-lg border border-slate-800 bg-[#090b14]/90 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded bg-violet-950/60 border border-violet-500/40 text-violet-300">
-            <Crosshair className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-violet-400 uppercase tracking-widest">
-                FOCUS TARGET
-              </span>
-              <span className="text-slate-600">·</span>
-              <span className="text-[10px] text-emerald-300 font-bold">
-                {formatMinutes(todayFocusMinutes)} / {focusGoals.dailyTargetHours || 4}H
-              </span>
-            </div>
-            <div className="flex items-center gap-3 mt-1.5">
-              <div className="h-2 w-36 sm:w-48 bg-slate-950 border border-slate-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-violet-500 rounded-full transition-all duration-500"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.round(
-                        (todayFocusMinutes /
-                          Math.max(1, (focusGoals.dailyTargetHours || 4) * 60)) *
-                          100
-                      )
-                    )}%`,
-                  }}
-                />
+      {/* Primary Daily Directive (Clean Single-Line Editable Focus) */}
+      <MotionEffect delay={0.04}>
+        <div className={`rounded-2xl border px-5 py-4 ${surfaceClass}`}>
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex-1 min-w-0">
+              <div className="text-[11px] font-medium text-slate-500 mb-1">
+                Primary objective for today
               </div>
-              <span className="text-xs font-bold text-white">
-                {Math.min(
-                  100,
-                  Math.round(
-                    (todayFocusMinutes /
-                      Math.max(1, (focusGoals.dailyTargetHours || 4) * 60)) *
-                      100
-                  )
-                )}
-                %
-              </span>
+              {editingPrimary ? (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={primaryDraft}
+                    onChange={(e) => setPrimaryDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSavePrimaryObjective();
+                      if (e.key === 'Escape') setEditingPrimary(false);
+                    }}
+                    autoFocus
+                    className="flex-1 bg-white/[0.04] border border-violet-500/50 rounded-lg px-3 py-1.5 text-sm text-white outline-none"
+                    placeholder="Define today's non-negotiable outcome…"
+                  />
+                  <button
+                    onClick={handleSavePrimaryObjective}
+                    className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-medium text-white transition-colors"
+                  >
+                    Save
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setEditingPrimary(true)}
+                  className="group flex items-center gap-2 text-left max-w-full"
+                >
+                  <span className="text-base font-medium text-slate-100 group-hover:text-white transition-colors truncate">
+                    {currentPlan.primaryObjective || 'Set your single most important objective…'}
+                  </span>
+                  <Pencil className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-300 transition-colors shrink-0" />
+                </button>
+              )}
             </div>
+
+            {dueReviewsCount > 0 && (
+              <button
+                onClick={() => setActiveView('knowledge')}
+                className="hidden md:flex items-center gap-2 text-xs text-slate-400 hover:text-violet-300 transition-colors shrink-0"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-violet-400" />
+                <span>{dueReviewsCount} recall cards due</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
+      </MotionEffect>
 
-        <div className="flex items-center gap-2 self-end md:self-auto">
+      {/* Unified KPI Strip (Single Clean Hairline Surface, No Nested Boxes) */}
+      <MotionEffect delay={0.07}>
+        <div
+          className={`rounded-2xl border grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.06] ${surfaceClass}`}
+        >
+          <button
+            onClick={onOpenScoreBreakdown}
+            className="p-5 text-left hover:bg-white/[0.02] transition-colors first:rounded-t-2xl lg:first:rounded-l-2xl lg:first:rounded-tr-none"
+          >
+            <div className="text-xs text-slate-500">Discipline score</div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <SlidingNumber
+                number={disciplineBreakdown.score}
+                className="text-2xl font-semibold text-white"
+              />
+              <span className="text-xs font-mono text-slate-500">/ 100</span>
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1">
+              {Math.round(disciplineBreakdown.scheduleAdherencePercent)}% adherence
+            </div>
+          </button>
+
+          <button
+            onClick={() => setActiveView('planner')}
+            className="p-5 text-left hover:bg-white/[0.02] transition-colors"
+          >
+            <div className="text-xs text-slate-500">Completed today</div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <SlidingNumber
+                number={completedTasksCount}
+                className="text-2xl font-semibold text-white"
+              />
+              <span className="text-xs font-mono text-slate-500">/ {tasks.length}</span>
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1">
+              {incompleteTasks.length} remaining
+            </div>
+          </button>
+
+          <button
+            onClick={() => setActiveView('analytics')}
+            className="p-5 text-left hover:bg-white/[0.02] transition-colors"
+          >
+            <div className="text-xs text-slate-500">Active streak</div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <SlidingNumber
+                number={streakStats.currentStreak}
+                suffix="d"
+                className="text-2xl font-semibold text-white"
+              />
+              <span className="text-xs font-mono text-slate-500">
+                best {streakStats.longestStreak}d
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1">
+              Threshold {settings.streakMinimumPercent}%
+            </div>
+          </button>
+
           <button
             onClick={() => setActiveView('focus')}
-            className="px-3 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow"
+            className="p-5 text-left hover:bg-white/[0.02] transition-colors last:rounded-b-2xl lg:last:rounded-r-2xl lg:last:rounded-bl-none"
           >
-            <span>ENTER FOCUS LAB</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <div className="text-xs text-slate-500">Deep focus logged</div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <SlidingNumber
+                number={totalFocusMinutes}
+                suffix="m"
+                className="text-2xl font-semibold text-white"
+              />
+              <span className="text-xs font-mono text-slate-500">
+                {focusSessions.length} {focusSessions.length === 1 ? 'session' : 'sessions'}
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1">
+              Board readiness {academicMetrics.syllabusCompletionPercent}%
+            </div>
           </button>
         </div>
-      </div>
+      </MotionEffect>
 
-      {/* 2. Tactical Execution Grid: Current Task + Next Task Radar */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Current Task Box */}
-        <div className={`p-5 rounded-lg border flex flex-col justify-between transition-colors ${
-          currentTask
-            ? 'bg-violet-950/20 border-violet-500/40 shadow-[0_0_20px_rgba(139,92,246,0.1)]'
-            : 'bg-slate-950/60 border-slate-800'
-        }`}>
-          <div>
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-              <span className="font-bold tracking-wider text-violet-400 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                CURRENT TASK OPERATION
+      {/* Official 2027 CBSE Exam Countdown & Date Sheet Analyzer */}
+      <MotionEffect delay={0.09}>
+        <ExamCountdownSection variant="dashboard" />
+      </MotionEffect>
+
+      {/* Endel Circadian Advisor + Sunsama Daily Capacity Strip */}
+      <MotionEffect delay={0.1}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Endel-Inspired Adaptive Circadian Advisor */}
+          <SpotlightSurface whiteRoomMode={whiteRoomMode} className="p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <Sparkles className="w-3.5 h-3.5 text-violet-400" />
+                  <span>Cognitive window</span>
+                  <span>·</span>
+                  <span>{circadian.windowLabel}</span>
+                </div>
+                <h2 className="text-base font-semibold text-white mt-1">
+                  {circadian.label}
+                </h2>
+              </div>
+              <span className="font-mono tabular-nums text-xs text-slate-300">
+                {circadian.energyPercent}% energy
               </span>
-              <span className="text-slate-400">{digitalTime}</span>
             </div>
 
-            {currentTask ? (
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-base sm:text-lg font-bold text-white font-sans">
-                    {currentTask.title}
-                  </h3>
-                  <span className="text-[10px] px-2 py-0.5 rounded border border-violet-500/50 bg-violet-900/40 text-violet-300 shrink-0">
-                    {currentTask.category}
-                  </span>
-                </div>
-                {currentTask.description && (
-                  <p className="text-xs text-slate-300 line-clamp-2">
-                    {currentTask.description}
-                  </p>
-                )}
-                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 pt-1">
-                  <span>TIME: {currentTask.startTime} – {currentTask.endTime}</span>
-                  <span>·</span>
-                  <span className="text-amber-400 font-bold">[{currentTask.priority}]</span>
-                  <span>·</span>
-                  <span>{currentTask.estimatedDurationMinutes}m</span>
-                </div>
-              </div>
-            ) : (
-              <div className="py-6 text-center text-slate-400">
-                <p className="text-xs">No active block for this exact minute.</p>
-                <p className="text-[11px] text-slate-400 mt-1">Review upcoming timeline or initiate White Room deep focus.</p>
-              </div>
-            )}
-          </div>
+            <div className="mt-3">
+              <AnimatedProgress
+                value={circadian.energyPercent}
+                colorClass={
+                  whiteRoomMode
+                    ? 'bg-white'
+                    : circadian.energyPercent >= 80
+                    ? 'bg-emerald-400'
+                    : circadian.energyPercent >= 60
+                    ? 'bg-violet-400'
+                    : 'bg-amber-400'
+                }
+                heightClass="h-1.5"
+              />
+            </div>
 
-          <div className="pt-4 border-t border-slate-800/80 mt-4 flex items-center justify-between">
-            {currentTask ? (
+            <p className="text-xs text-slate-400 mt-3 leading-relaxed">
+              {circadian.recommendedWork}
+            </p>
+
+            <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between gap-3">
+              <span className="text-xs text-slate-400 flex items-center gap-1.5">
+                <AudioLines className="w-3.5 h-3.5 text-slate-500" />
+                Suggested soundscape: <strong className="text-slate-200 font-medium">{circadian.recommendedAudio}</strong>
+              </span>
               <button
-                onClick={() => toggleTaskComplete(currentTask.id)}
-                className={`px-4 py-2 rounded text-xs font-bold flex items-center gap-2 transition ${
-                  currentTask.completed
-                    ? 'bg-emerald-900/50 border border-emerald-500 text-emerald-300'
-                    : 'bg-violet-600 hover:bg-violet-500 text-white shadow-md'
+                onClick={() => setActiveView('focus')}
+                className="text-xs font-medium text-violet-400 hover:text-violet-300 flex items-center gap-1 transition-colors shrink-0"
+              >
+                Enter Focus Lab
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </SpotlightSurface>
+
+          {/* Sunsama-Inspired Workload Budget & Realistic Rollover */}
+          <SpotlightSurface whiteRoomMode={whiteRoomMode} className="p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <CalendarClock className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Daily workload budget</span>
+                  <span>·</span>
+                  <span>{dayTypeLabel}</span>
+                </div>
+                <h2 className="text-base font-semibold text-white mt-1">
+                  <span className="font-mono tabular-nums">{budget.plannedHours}h</span>
+                  <span className="text-slate-500 font-normal"> planned of </span>
+                  <span className="font-mono tabular-nums">{budget.targetHours}h</span>
+                  <span className="text-slate-500 font-normal"> capacity</span>
+                </h2>
+              </div>
+              <span
+                className={`text-xs font-medium ${
+                  budget.status === 'OVERBOOKED'
+                    ? 'text-rose-400'
+                    : budget.status === 'STRETCH'
+                    ? 'text-amber-400'
+                    : 'text-emerald-400'
                 }`}
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{currentTask.completed ? 'COMPLETED' : 'COMPLETE BLOCK'}</span>
-              </button>
-            ) : (
-              <button
-                onClick={() => onOpenTaskModal()}
-                className="px-4 py-2 rounded text-xs border border-slate-800 bg-slate-900 text-slate-300 hover:text-white transition"
-              >
-                + SCHEDULE BLOCK
-              </button>
-            )}
-
-            <button
-              onClick={() => setActiveView('focus')}
-              className="px-3 py-2 rounded text-xs border border-violet-500/40 bg-violet-950/30 text-violet-300 hover:bg-violet-900/50 flex items-center gap-1.5 transition"
-            >
-              <Play className="w-3.5 h-3.5 text-violet-400" />
-              <span>WHITE ROOM FOCUS</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Next Task Box */}
-        <div className="p-5 rounded-lg border border-slate-800 bg-slate-950/60 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-              <span className="font-bold tracking-wider text-slate-300">
-                NEXT STRATEGIC TARGET
+                {budget.status === 'OVERBOOKED'
+                  ? `Over by ${budget.overbookedMinutes}m`
+                  : budget.status === 'STRETCH'
+                  ? 'Stretch load'
+                  : budget.status === 'LIGHT'
+                  ? 'Room available'
+                  : 'Balanced'}
               </span>
-              <span className="text-[11px] text-slate-400">UPCOMING</span>
             </div>
 
-            {nextTask ? (
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-base sm:text-lg font-bold text-slate-100 font-sans">
-                    {nextTask.title}
-                  </h3>
-                  <span className="text-[10px] px-2 py-0.5 rounded border border-slate-700 bg-slate-800 text-slate-300 shrink-0">
-                    {nextTask.category}
-                  </span>
-                </div>
-                {nextTask.description && (
-                  <p className="text-xs text-slate-300 line-clamp-2">
-                    {nextTask.description}
-                  </p>
+            <div className="mt-3">
+              <AnimatedProgress
+                value={budget.utilizationPercent}
+                colorClass={
+                  whiteRoomMode
+                    ? 'bg-white'
+                    : budget.status === 'OVERBOOKED'
+                    ? 'bg-rose-500'
+                    : budget.status === 'STRETCH'
+                    ? 'bg-amber-400'
+                    : 'bg-sky-400'
+                }
+                heightClass="h-1.5"
+              />
+            </div>
+
+            <p className="text-xs text-slate-400 mt-3 leading-relaxed">
+              {rolloverNotice
+                ? rolloverNotice
+                : budget.status === 'OVERBOOKED'
+                ? 'Schedule exceeds realistic daily capacity. Defer lower-priority blocks to protect focus quality.'
+                : 'Your planned blocks fit cleanly within your sustainable focus budget.'}
+            </p>
+
+            <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between gap-3">
+              <span className="text-xs text-slate-500 font-mono tabular-nums">
+                {incompleteTasks.length} unfinished {incompleteTasks.length === 1 ? 'block' : 'blocks'}
+              </span>
+              <div className="flex items-center gap-3">
+                {incompleteTasks.length > 0 && (
+                  <button
+                    onClick={handleDeferUnfinished}
+                    className="text-xs font-medium text-slate-300 hover:text-white transition-colors"
+                  >
+                    Defer unfinished to tomorrow
+                  </button>
                 )}
-                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 pt-1">
-                  <span>STARTS: {nextTask.startTime}</span>
-                  <span>·</span>
-                  <span>UNTIL: {nextTask.endTime}</span>
-                  <span>·</span>
-                  <span className="text-amber-400">[{nextTask.priority}]</span>
-                </div>
-              </div>
-            ) : (
-              <div className="py-6 text-center text-slate-400">
-                <p className="text-xs">All scheduled blocks for today are concluded.</p>
-                <p className="text-[11px] text-slate-400 mt-1">Proceed to night After-Action Review.</p>
-              </div>
-            )}
-          </div>
-
-          <div className="pt-4 border-t border-slate-800/80 mt-4 flex items-center justify-between">
-            <button
-              onClick={() => setActiveView('planner')}
-              className="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition"
-            >
-              <span>VIEW FULL TIMELINE</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-
-            {nextTask && (
-              <button
-                onClick={() => onOpenTaskModal(nextTask)}
-                className="text-xs text-violet-400 hover:text-violet-300"
-              >
-                EDIT SPEC
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Daily Objectives Matrix: Primary / Secondary / Non-Negotiables */}
-      <div className="rounded-lg border border-slate-800 bg-[#090b14]/90 p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div>
-            <h2 className="text-sm font-bold tracking-wider text-white uppercase">
-              DAILY OBJECTIVES MATRIX
-            </h2>
-            <p className="text-xs text-slate-400">
-              NON-NEGOTIABLES & MISSION PARAMETERS // 必達目標一覧
-            </p>
-          </div>
-
-          {/* Add Objective form */}
-          <form onSubmit={handleAddObjective} className="flex items-center gap-2">
-            <select
-              value={newObjectiveType}
-              onChange={(e) => setNewObjectiveType(e.target.value as DailyObjective['type'])}
-              className="px-2 py-1.5 rounded bg-slate-950 border border-slate-800 text-[11px] text-slate-300 focus:outline-none"
-            >
-              <option value="PRIMARY">PRIMARY</option>
-              <option value="SECONDARY">SECONDARY</option>
-              <option value="NON_NEGOTIABLE">NON-NEGOTIABLE</option>
-            </select>
-            <input
-              type="text"
-              placeholder="+ New objective..."
-              value={newObjectiveText}
-              onChange={(e) => setNewObjectiveText(e.target.value)}
-              className="px-3 py-1.5 rounded bg-slate-950 border border-slate-800 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-violet-500 w-44 sm:w-56"
-            />
-            <button
-              type="submit"
-              className="p-1.5 rounded bg-violet-600 hover:bg-violet-500 text-white transition"
-              title="Add Objective"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          </form>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* Column 1: Non-Negotiables (Highest tactical importance) */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
-              <span className="text-xs font-bold text-rose-400 uppercase tracking-wider">
-                NON-NEGOTIABLES
-              </span>
-              <span className="text-[10px] text-slate-400">
-                {nonNegotiables.filter((n) => n.completed).length} / {nonNegotiables.length}
-              </span>
-            </div>
-            <div className="space-y-2">
-              {nonNegotiables.length === 0 ? (
-                <div className="text-xs text-slate-400 italic">No non-negotiables entered.</div>
-              ) : (
-                nonNegotiables.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-2.5 rounded bg-slate-950/60 border border-slate-800/80 flex items-start justify-between gap-2 group"
-                  >
-                    <button
-                      onClick={() => toggleObjective(item.id)}
-                      className="flex items-start gap-2 text-left flex-1"
-                    >
-                      {item.completed ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      ) : (
-                        <Circle className="w-4 h-4 text-rose-400/80 shrink-0 mt-0.5" />
-                      )}
-                      <span className={`text-xs ${item.completed ? 'line-through text-slate-400' : 'text-slate-200'}`}>
-                        {item.text}
-                      </span>
-                    </button>
-                    <button
-                      onClick={() => deleteObjective(item.id)}
-                      className="opacity-0 group-hover:opacity-100 text-slate-600 hover:text-rose-400 transition"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Column 2: Primary Objectives */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
-              <span className="text-xs font-bold text-violet-400 uppercase tracking-wider">
-                PRIMARY OBJECTIVES
-              </span>
-              <span className="text-[10px] text-slate-400">
-                {primaryObjectives.filter((p) => p.completed).length} / {primaryObjectives.length}
-              </span>
-            </div>
-            <div className="space-y-2">
-              {primaryObjectives.length === 0 ? (
-                <div className="text-xs text-slate-400 italic">No primary objectives added.</div>
-              ) : (
-                primaryObjectives.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-2.5 rounded bg-slate-950/60 border border-slate-800/80 flex items-start justify-between gap-2 group"
-                  >
-                    <button
-                      onClick={() => toggleObjective(item.id)}
-                      className="flex items-start gap-2 text-left flex-1"
-                    >
-                      {item.completed ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      ) : (
-                        <Circle className="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
-                      )}
-                      <span className={`text-xs ${item.completed ? 'line-through text-slate-400' : 'text-slate-200'}`}>
-                        {item.text}
-                      </span>
-                    </button>
-                    <button
-                      onClick={() => deleteObjective(item.id)}
-                      className="opacity-0 group-hover:opacity-100 text-slate-600 hover:text-rose-400 transition"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Column 3: Secondary Objectives */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
-              <span className="text-xs font-bold text-blue-400 uppercase tracking-wider">
-                SECONDARY OBJECTIVES
-              </span>
-              <span className="text-[10px] text-slate-400">
-                {secondaryObjectives.filter((s) => s.completed).length} / {secondaryObjectives.length}
-              </span>
-            </div>
-            <div className="space-y-2">
-              {secondaryObjectives.length === 0 ? (
-                <div className="text-xs text-slate-400 italic">No secondary objectives.</div>
-              ) : (
-                secondaryObjectives.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-2.5 rounded bg-slate-950/60 border border-slate-800/80 flex items-start justify-between gap-2 group"
-                  >
-                    <button
-                      onClick={() => toggleObjective(item.id)}
-                      className="flex items-start gap-2 text-left flex-1"
-                    >
-                      {item.completed ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      ) : (
-                        <Circle className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                      )}
-                      <span className={`text-xs ${item.completed ? 'line-through text-slate-400' : 'text-slate-200'}`}>
-                        {item.text}
-                      </span>
-                    </button>
-                    <button
-                      onClick={() => deleteObjective(item.id)}
-                      className="opacity-0 group-hover:opacity-100 text-slate-600 hover:text-rose-400 transition"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Daily Execution Timeline Overview */}
-      <div className="rounded-lg border border-slate-800 bg-[#090b14]/90 p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <div>
-            <h2 className="text-sm font-bold tracking-wider text-white uppercase">
-              DAY EXECUTION SCHEDULE
-            </h2>
-            <p className="text-xs text-slate-400">
-              {tasks.length} BLOCKS TOTAL // {disciplineBreakdown.completedTasks} EXECUTED
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onOpenTaskModal()}
-              className="px-3 py-1.5 rounded text-xs bg-violet-600 hover:bg-violet-500 text-white font-medium transition"
-            >
-              + ADD BLOCK
-            </button>
-            <button
-              onClick={() => setActiveView('planner')}
-              className="px-3 py-1.5 rounded text-xs border border-slate-800 text-slate-300 hover:text-white transition"
-            >
-              EXPAND PLANNER
-            </button>
-          </div>
-        </div>
-
-        {/* Task Cards horizontal/vertical scroll list */}
-        {sortedTasks.length === 0 ? (
-          <div className="py-8 text-center text-slate-400 border border-dashed border-slate-800 rounded">
-            No schedule blocks created for today yet. Load a preset or create a custom task.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {sortedTasks.map((t) => {
-              const isCurrent = isTimeInRange(t.startTime, t.endTime, currentTimeMinutes);
-              return (
-                <div
-                  key={t.id}
-                  className={`p-3 rounded border flex items-center justify-between gap-3 transition-colors ${
-                    isCurrent
-                      ? 'bg-violet-950/30 border-violet-500/60 shadow-[0_0_12px_rgba(139,92,246,0.15)]'
-                      : t.completed
-                      ? 'bg-slate-950/40 border-slate-900 opacity-60'
-                      : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'
-                  }`}
+                <button
+                  onClick={() => setActiveView('planner')}
+                  className="text-xs font-medium text-sky-400 hover:text-sky-300 flex items-center gap-1 transition-colors"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <button
-                      onClick={() => toggleTaskComplete(t.id)}
-                      className="text-slate-400 hover:text-emerald-400 transition"
-                      title={t.completed ? 'Mark pending' : 'Mark completed'}
-                    >
-                      {t.completed ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      ) : (
-                        <Circle className="w-4 h-4 text-slate-600 hover:text-slate-300" />
-                      )}
-                    </button>
+                  Open Planner
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </SpotlightSurface>
+        </div>
+      </MotionEffect>
 
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-slate-400 font-bold shrink-0">
-                          {t.startTime} - {t.endTime}
-                        </span>
-                        <span className={`text-xs font-semibold truncate ${
-                          t.completed ? 'line-through text-slate-400' : 'text-slate-100'
-                        }`}>
-                          {t.title}
-                        </span>
-                        {isCurrent && (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950/80 border border-emerald-500 text-emerald-300 animate-pulse shrink-0">
-                            ACTIVE
-                          </span>
-                        )}
-                      </div>
-                      {t.description && (
-                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                          {t.description}
-                        </p>
-                      )}
+      {/* Main Operations Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Active Block + Today's Execution List + 14-Day Strip */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* Active / Next Focus Block */}
+          {(currentBlock || nextBlock) && (
+            <MotionEffect delay={0.13}>
+              <div className={`rounded-2xl border p-5 ${surfaceClass}`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="text-xs text-violet-400 font-medium">
+                      {currentBlock ? 'In progress now' : 'Up next'}
+                    </div>
+                    <h3 className="text-base font-semibold text-white mt-0.5 truncate">
+                      {(currentBlock || nextBlock)?.title}
+                    </h3>
+                    <div className="text-xs text-slate-500 mt-1 font-mono tabular-nums">
+                      {formatTime12h((currentBlock || nextBlock)!.startTime)} –{' '}
+                      {formatTime12h((currentBlock || nextBlock)!.endTime)} ·{' '}
+                      {CATEGORY_LABELS[(currentBlock || nextBlock)!.category]}
                     </div>
                   </div>
+                  <button
+                    onClick={() => handleStartFocus((currentBlock || nextBlock)!)}
+                    className="inline-flex items-center justify-center gap-2 px-4 h-9 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-medium text-white shrink-0 transition-colors"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    Start Focus Session
+                  </button>
+                </div>
+              </div>
+            </MotionEffect>
+          )}
 
-                  <div className="flex items-center gap-2 shrink-0 text-xs">
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">
-                      {t.category}
-                    </span>
+          {/* Today's Execution List (Linear-inspired Clean Rows) */}
+          <MotionEffect delay={0.16}>
+            <div className={`rounded-2xl border overflow-hidden ${surfaceClass}`}>
+              <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-white">Today’s Schedule</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {completedTasksCount} of {tasks.length} blocks completed
+                  </p>
+                </div>
+                <button
+                  onClick={() => onOpenTaskModal()}
+                  className="flex items-center gap-1 text-xs font-medium text-slate-300 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/[0.05] transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add block
+                </button>
+              </div>
+
+              {tasks.length === 0 ? (
+                <div className="px-5 py-12 text-center space-y-3">
+                  <Clock className="w-6 h-6 text-slate-600 mx-auto" />
+                  <p className="text-sm text-slate-400">No blocks scheduled for today yet.</p>
+                  <div className="flex items-center justify-center gap-3">
                     <button
-                      onClick={() => onOpenTaskModal(t)}
-                      className="text-slate-400 hover:text-white p-1"
-                      title="Edit Task"
+                      onClick={() => onOpenTaskModal()}
+                      className="px-3.5 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-medium text-white transition-colors"
                     >
-                      <Edit2 className="w-3.5 h-3.5" />
+                      Create first block
+                    </button>
+                    <button
+                      onClick={() => setActiveView('planner')}
+                      className="px-3.5 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-xs font-medium text-slate-300 transition-colors"
+                    >
+                      Load daily template
                     </button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+              ) : (
+                <div className="divide-y divide-white/[0.05]">
+                  {tasks.map((task) => {
+                    const isCurrent = currentBlock?.id === task.id;
+                    return (
+                      <div
+                        key={task.id}
+                        className={`group flex items-center justify-between gap-3 px-5 py-3.5 transition-colors ${
+                          isCurrent
+                            ? 'bg-violet-500/[0.05]'
+                            : 'hover:bg-white/[0.02]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                          <AnimatedCheckbox
+                            checked={task.completed}
+                            onChange={() => toggleTaskComplete(task.id)}
+                            accent={task.priority === 'CRITICAL' ? 'rose' : 'emerald'}
+                            ariaLabel={`Mark ${task.title} complete`}
+                          />
 
-      {/* 5. Night After-Action Review Prompt Bar */}
-      <div className="p-4 rounded-lg border border-violet-500/30 bg-violet-950/20 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div>
-          <div className="text-xs font-bold text-violet-300 tracking-wider">
-            END-OF-DAY PROTOCOL: AFTER-ACTION REVIEW
-          </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">
-            Audit completion percentage, log root-cause deviations, and lock tomorrow's primary objective.
-          </div>
+                          <div
+                            onClick={() => onOpenTaskModal(task)}
+                            className="min-w-0 flex-1 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`text-sm truncate transition-colors ${
+                                  task.completed
+                                    ? 'line-through text-slate-500'
+                                    : 'text-slate-100 font-medium'
+                                }`}
+                              >
+                                {task.title}
+                              </span>
+                              {task.priority === 'CRITICAL' && !task.completed && (
+                                <span className="text-[11px] text-rose-400 shrink-0">
+                                  · Critical
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
+                              {formatTime12h(task.startTime)} – {formatTime12h(task.endTime)} ·{' '}
+                              {CATEGORY_LABELS[task.category]}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Subtle Inline Hover Actions */}
+                        <div className="flex items-center gap-1 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
+                          {!task.completed && (
+                            <button
+                              onClick={() => handleStartFocus(task)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-violet-300 hover:bg-white/[0.06] transition-colors"
+                              title="Start focus timer for this task"
+                              aria-label="Start focus timer"
+                            >
+                              <Play className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button
+                            onClick={() => onOpenTaskModal(task)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+                            title="Edit task"
+                            aria-label="Edit task"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </MotionEffect>
+
+          {/* Whoop-Inspired 14-Day Execution Consistency Strip */}
+          <MotionEffect delay={0.19}>
+            <div className={`rounded-2xl border p-5 ${surfaceClass}`}>
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">14-Day Consistency</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Daily discipline trend across the last two weeks
+                  </p>
+                </div>
+                <button
+                  onClick={() => setActiveView('analytics')}
+                  className="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition-colors"
+                >
+                  Full analytics
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-14 gap-1.5 items-end h-20 pt-2">
+                {consistency14d.map((day, i) => {
+                  const barHeight = day.score === 0 ? 10 : Math.max(16, day.score);
+                  const barColor = whiteRoomMode
+                    ? day.score >= 75
+                      ? 'bg-white'
+                      : day.score > 0
+                      ? 'bg-neutral-500'
+                      : 'bg-neutral-800'
+                    : day.score >= 80
+                    ? 'bg-emerald-400/90'
+                    : day.score >= 55
+                    ? 'bg-violet-400/90'
+                    : day.score > 0
+                    ? 'bg-amber-400/80'
+                    : 'bg-white/[0.07]';
+
+                  return (
+                    <div
+                      key={day.date}
+                      className="flex flex-col items-center gap-1.5 h-full justify-end group"
+                      title={`${formatDisplayDate(day.date)}: ${day.score}/100`}
+                    >
+                      <div className="w-full flex-1 flex items-end">
+                        <motion.div
+                          initial={{ height: 0 }}
+                          animate={{ height: `${barHeight}%` }}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 180,
+                            damping: 22,
+                            delay: i * 0.02,
+                          }}
+                          className={`w-full rounded-sm transition-opacity group-hover:opacity-100 ${barColor} ${
+                            day.isCurrent ? 'ring-1 ring-white/50' : 'opacity-85'
+                          }`}
+                        />
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono ${
+                          day.isCurrent ? 'text-white font-semibold' : 'text-slate-600'
+                        }`}
+                      >
+                        {day.shortLabel}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </MotionEffect>
         </div>
-        <button
-          onClick={onOpenAAR}
-          className="px-4 py-2 rounded bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs flex items-center gap-2 transition shrink-0 shadow-md"
-        >
-          <span>EXECUTE AAR REVIEW</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
+
+        {/* Right Column: Discipline Index Dial + Objectives + Evening Review CTA */}
+        <div className="lg:col-span-4 space-y-6">
+          <MotionEffect delay={0.14}>
+            <DisciplineScoreDial
+              breakdown={disciplineBreakdown}
+              whiteRoomMode={whiteRoomMode}
+              onClick={onOpenScoreBreakdown}
+            />
+          </MotionEffect>
+
+          {/* Daily Objectives */}
+          <MotionEffect delay={0.18}>
+            <div className={`rounded-2xl border p-5 ${surfaceClass}`}>
+              <div className="flex items-center justify-between mb-3.5">
+                <h3 className="text-sm font-semibold text-white">Daily Objectives</h3>
+                <span className="text-xs font-mono tabular-nums text-slate-500">
+                  {objectives.filter((o) => o.completed).length}/{objectives.length}
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {objectives.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-2">
+                    Add 2–3 concrete outcomes you want finished before sleep.
+                  </p>
+                ) : (
+                  objectives.map((obj) => (
+                    <div
+                      key={obj.id}
+                      className="group flex items-start justify-between gap-2.5 py-1"
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="mt-0.5">
+                          <AnimatedCheckbox
+                            checked={obj.completed}
+                            onChange={() => toggleObjective(obj.id)}
+                            accent={obj.type === 'PRIMARY' ? 'violet' : 'emerald'}
+                            ariaLabel={`Toggle objective ${obj.text}`}
+                          />
+                        </div>
+                        <span
+                          className={`text-xs leading-relaxed ${
+                            obj.completed ? 'line-through text-slate-500' : 'text-slate-200'
+                          }`}
+                        >
+                          {obj.text}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => deleteObjective(obj.id)}
+                        className="opacity-0 group-hover:opacity-100 text-slate-600 hover:text-rose-400 transition-all p-0.5"
+                        aria-label="Delete objective"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <form onSubmit={handleAddObjective} className="mt-4 pt-3 border-t border-white/[0.06] flex items-center gap-2">
+                <input
+                  type="text"
+                  value={newObjectiveText}
+                  onChange={(e) => setNewObjectiveText(e.target.value)}
+                  placeholder="Add an objective…"
+                  className="flex-1 bg-transparent text-xs text-slate-200 placeholder:text-slate-600 outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!newObjectiveText.trim()}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] disabled:opacity-30 transition-colors"
+                  aria-label="Add objective"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                </button>
+              </form>
+            </div>
+          </MotionEffect>
+
+          {/* Compact Reflection Prompt */}
+          <MotionEffect delay={0.21}>
+            <div className={`rounded-2xl border p-5 ${surfaceClass}`}>
+              <h3 className="text-sm font-semibold text-white">End-of-Day Reflection</h3>
+              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                Close the loop before sleep. Log what worked, identify friction, and lock in tomorrow’s first block.
+              </p>
+              <button
+                onClick={onOpenAAR}
+                className="mt-4 w-full h-9 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] text-xs font-medium text-slate-200 hover:text-white transition-colors flex items-center justify-center gap-1.5"
+              >
+                Open Daily Review
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </MotionEffect>
+        </div>
       </div>
     </div>
   );

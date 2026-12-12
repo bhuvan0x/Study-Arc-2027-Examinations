@@ -139,7 +139,9 @@ export function calculateStreaks(
     checkDate = addDaysToDate(todayStr, -1);
   }
 
-  while (checkDate >= startDate) {
+  let guardBack = 0;
+  while (checkDate >= startDate && guardBack < 730) {
+    guardBack++;
     if (dayQualifies(checkDate)) {
       currentStreak++;
       checkDate = addDaysToDate(checkDate, -1);
@@ -155,7 +157,9 @@ export function calculateStreaks(
 
   // Iterate chronologically from start date to today
   let iterDate = startDate;
-  while (iterDate <= todayStr) {
+  let guardFwd = 0;
+  while (iterDate <= todayStr && guardFwd < 730) {
+    guardFwd++;
     if (dayQualifies(iterDate)) {
       totalCompletedDays++;
       runningStreak++;

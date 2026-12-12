@@ -1,6 +1,6 @@
 export type StudentClass = '9' | '10' | '11' | '12';
 
-export type ExamDateType = 'ESTIMATED' | 'OFFICIAL';
+export type ExamDateType = 'ESTIMATED' | 'OFFICIAL' | 'CUSTOM';
 
 export type ChapterDifficulty = 'EASY' | 'MODERATE' | 'HARD';
 

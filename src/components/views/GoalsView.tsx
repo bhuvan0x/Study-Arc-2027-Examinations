@@ -28,6 +28,7 @@ export const GoalsView: React.FC = () => {
 
   const [isEditing, setIsEditing] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Form states
   const [title, setTitle] = useState('');
@@ -240,24 +241,42 @@ export const GoalsView: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => handleOpenEdit(goal)}
-                      className="p-1.5 rounded border border-slate-800 text-slate-400 hover:text-white"
-                      title="Edit Goal"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`Delete goal "${goal.title}"?`)) {
-                          deleteGoal(goal.id);
-                        }
-                      }}
-                      className="p-1.5 rounded border border-slate-800 text-slate-400 hover:text-rose-400"
-                      title="Delete Goal"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {confirmDeleteId === goal.id ? (
+                      <>
+                        <button
+                          onClick={() => {
+                            deleteGoal(goal.id);
+                            setConfirmDeleteId(null);
+                          }}
+                          className="px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold transition"
+                        >
+                          Delete
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-2 py-1 rounded border border-slate-800 text-slate-400 hover:text-white text-[10px] transition"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => handleOpenEdit(goal)}
+                          className="p-1.5 rounded border border-slate-800 text-slate-400 hover:text-white"
+                          title="Edit Goal"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteId(goal.id)}
+                          className="p-1.5 rounded border border-slate-800 text-slate-400 hover:text-rose-400"
+                          title="Delete Goal"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 

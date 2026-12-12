@@ -325,7 +325,7 @@ export const AudioLabSection: React.FC = () => {
 
           {/* Tracks List */}
           <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
-            {filteredTracks.map((track) => {
+            {filteredTracks.map((track, idx) => {
               const isCurrentlyPlaying = activeTrack?.id === track.id && isPlayingAudio;
               const isInCurrentPlaylist = currentPlaylist?.trackIds.includes(track.id);
 
@@ -338,28 +338,33 @@ export const AudioLabSection: React.FC = () => {
                       : 'bg-slate-950 border-slate-800/80 hover:border-slate-700'
                   }`}
                 >
-                  <div className="flex-1 min-w-[200px]">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-white tracking-wide">
-                        {track.title}
-                      </span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-900 border border-slate-800 text-slate-400">
-                        {track.category}
-                      </span>
-                    </div>
+                  <div className="flex items-start gap-3 flex-1 min-w-[200px]">
+                    <span className="text-xs font-mono tabular-nums text-slate-500 pt-0.5 w-6 shrink-0">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-white tracking-wide">
+                          {track.title}
+                        </span>
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-900 border border-slate-800 text-slate-400">
+                          {track.category}
+                        </span>
+                      </div>
 
-                    <div className="text-[11px] text-slate-400 mt-0.5">
-                      {track.subtitle}
-                    </div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">
+                        {track.subtitle}
+                      </div>
 
-                    {/* Licensing & Source Metadata */}
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 mt-1">
-                      <span className="text-emerald-400/90 font-semibold flex items-center gap-0.5">
-                        <ShieldCheck className="w-3 h-3" />
-                        {track.license}
-                      </span>
-                      <span>·</span>
-                      <span>{track.source}</span>
+                      {/* Licensing & Source Metadata */}
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 mt-1">
+                        <span className="text-emerald-400/90 font-semibold flex items-center gap-0.5">
+                          <ShieldCheck className="w-3 h-3" />
+                          {track.license}
+                        </span>
+                        <span>·</span>
+                        <span>{track.source}</span>
+                      </div>
                     </div>
                   </div>
 

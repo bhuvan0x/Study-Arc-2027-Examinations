@@ -1,105 +1,211 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import {
   LayoutDashboard,
-  GraduationCap,
   Clock,
+  GraduationCap,
   Crosshair,
-  CalendarDays,
+  Flame,
+  Cpu,
+  FolderKanban,
+  Briefcase,
+  Video,
+  BookOpen,
+  Calendar,
   Target,
   BarChart3,
-  FileCheck2,
+  BookCheck,
   Settings,
+  Eye,
+  Volume2,
+  VolumeX,
+  HelpCircle,
+  BookMarked,
 } from 'lucide-react';
 
 interface SidebarProps {
   onNewTask: () => void;
+  onOpenShortcuts: () => void;
+  onOpenFeatureCompendium: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ onNewTask }) => {
-  const { activeView, setActiveView, whiteRoomMode } = useApp();
+interface NavGroup {
+  label: string;
+  items: {
+    id: string;
+    label: string;
+    icon: React.FC<{ className?: string }>;
+    shortcut?: string;
+  }[];
+}
 
-  const navItems = [
-    { id: 'dashboard', label: 'HOME', jp: 'ダッシュボード', shortcut: 'D', icon: LayoutDashboard },
-    { id: 'planner', label: 'PLAN', jp: '日課計画', shortcut: 'P', icon: Clock },
-    { id: 'academics', label: 'ACADEMICS', jp: '学術司令・CBSE', shortcut: 'C', icon: GraduationCap },
-    { id: 'focus', label: 'FOCUS LAB', jp: '集中研究室・Pomodoro', shortcut: 'F', icon: Crosshair },
-    { id: 'analytics', label: 'ANALYTICS', jp: '分析記録', shortcut: 'A', icon: BarChart3 },
-    { id: 'calendar', label: 'CALENDAR', jp: '作戦日程', shortcut: 'K', icon: CalendarDays },
-    { id: 'goals', label: 'GOALS', jp: '目標管理', shortcut: 'G', icon: Target },
-    { id: 'review', label: 'AAR REVIEW', jp: '事後検証', shortcut: 'R', icon: FileCheck2 },
-    { id: 'settings', label: 'SETTINGS', jp: '環境設定', shortcut: 'S', icon: Settings },
-  ];
+const NAV_GROUPS: NavGroup[] = [
+  {
+    label: 'Workspace',
+    items: [
+      { id: 'dashboard', label: 'Command Center', icon: LayoutDashboard, shortcut: 'D' },
+      { id: 'planner', label: 'Daily Planner', icon: Clock, shortcut: 'P' },
+      { id: 'focus', label: 'Focus Lab', icon: Crosshair, shortcut: 'F' },
+      { id: 'calendar', label: 'Calendar', icon: Calendar, shortcut: 'K' },
+    ],
+  },
+  {
+    label: 'Labs',
+    items: [
+      { id: 'academics', label: 'Academics', icon: GraduationCap, shortcut: 'C' },
+      { id: 'training', label: 'Training Lab', icon: Flame, shortcut: 'T' },
+      { id: 'knowledge', label: 'Knowledge Lab', icon: BookOpen, shortcut: 'L' },
+      { id: 'strategy', label: 'Strategy Lab', icon: Cpu, shortcut: 'S' },
+      { id: 'projects', label: 'Projects', icon: FolderKanban, shortcut: 'J' },
+      { id: 'career', label: 'Career', icon: Briefcase, shortcut: 'M' },
+      { id: 'creator', label: 'Creator Studio', icon: Video, shortcut: 'V' },
+    ],
+  },
+  {
+    label: 'Reflection',
+    items: [
+      { id: 'goals', label: 'Goals', icon: Target, shortcut: 'G' },
+      { id: 'analytics', label: 'Analytics', icon: BarChart3, shortcut: 'A' },
+      { id: 'review', label: 'Daily Review', icon: BookCheck, shortcut: 'R' },
+      { id: 'settings', label: 'Settings', icon: Settings },
+    ],
+  },
+];
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  onOpenShortcuts,
+  onOpenFeatureCompendium,
+}) => {
+  const {
+    activeView,
+    setActiveView,
+    whiteRoomMode,
+    toggleWhiteRoomMode,
+    settings,
+    saveSettings,
+    streakStats,
+  } = useApp();
 
   return (
-    <aside className={`w-64 shrink-0 hidden lg:flex flex-col border-r min-h-[calc(100vh-53px)] p-4 transition-colors ${
-      whiteRoomMode
-        ? 'bg-black border-neutral-800 text-neutral-300'
-        : 'bg-[#090b12]/95 border-slate-800/80 text-slate-300'
-    }`}>
-      {/* Quick Execution Button */}
-      <div className="mb-6">
-        <button
-          onClick={onNewTask}
-          className={`w-full py-2.5 px-3 rounded font-mono text-xs font-bold tracking-wider flex items-center justify-center gap-2 border transition-all ${
-            whiteRoomMode
-              ? 'bg-neutral-100 text-black border-neutral-300 hover:bg-neutral-200'
-              : 'bg-violet-600/90 hover:bg-violet-600 text-white border-violet-500 shadow-[0_0_15px_rgba(139,92,246,0.25)]'
-          }`}
-        >
-          <span>+ NEW TASK</span>
-          <span className="text-[10px] px-1 py-0.2 rounded bg-black/30 font-normal">N</span>
-        </button>
-      </div>
-
-      {/* Navigation links */}
-      <nav className="space-y-1.5 flex-1">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => setActiveView(item.id)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded font-mono text-xs transition-all text-left group ${
-                isActive
-                  ? whiteRoomMode
-                    ? 'bg-neutral-900 border border-neutral-700 text-white font-semibold'
-                    : 'bg-violet-950/40 border border-violet-500/40 text-violet-200 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <Icon className={`w-4 h-4 transition-colors ${
-                  isActive
-                    ? whiteRoomMode ? 'text-white' : 'text-violet-400'
-                    : 'text-slate-500 group-hover:text-slate-300'
-                }`} />
-                <div>
-                  <div className="tracking-wider">{item.label}</div>
-                  <div className="text-[9px] text-slate-500 leading-none">{item.jp}</div>
-                </div>
-              </div>
-              <span className={`text-[10px] px-1 py-0.5 rounded border ${
-                isActive
-                  ? whiteRoomMode
-                    ? 'border-neutral-700 text-neutral-400 bg-neutral-950'
-                    : 'border-violet-900 text-violet-400 bg-violet-950/50'
-                  : 'border-slate-800 text-slate-600 group-hover:text-slate-400'
-              }`}>
-                {item.shortcut}
-              </span>
-            </button>
-          );
-        })}
+    <aside
+      className={`hidden lg:flex flex-col w-60 shrink-0 border-r h-[calc(100vh-3.5rem)] sticky top-14 select-none ${
+        whiteRoomMode
+          ? 'bg-black border-white/[0.08]'
+          : 'bg-[#090a0f] border-white/[0.06]'
+      }`}
+    >
+      {/* Navigation Rail */}
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label}>
+            <div className="px-2.5 mb-1.5 text-[11px] font-medium text-slate-500 tracking-wide">
+              {group.label}
+            </div>
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveView(item.id)}
+                    className={`relative w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
+                      isActive
+                        ? 'text-white font-medium'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="sidebar-active-rail"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className={`absolute inset-0 rounded-lg border ${
+                          whiteRoomMode
+                            ? 'bg-white/[0.08] border-white/[0.14]'
+                            : 'bg-white/[0.06] border-white/[0.08]'
+                        }`}
+                      />
+                    )}
+                    <span className="relative z-10 flex items-center gap-2.5 truncate">
+                      <Icon
+                        className={`w-4 h-4 shrink-0 ${
+                          isActive
+                            ? whiteRoomMode
+                              ? 'text-white'
+                              : 'text-violet-400'
+                            : 'text-slate-500'
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.shortcut && (
+                      <span className="relative z-10 text-[10px] font-mono text-slate-600">
+                        {item.shortcut}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      {/* Tactical quote footer */}
-      <div className={`mt-auto pt-4 border-t text-[11px] font-mono leading-relaxed ${
-        whiteRoomMode ? 'border-neutral-800 text-neutral-500' : 'border-slate-800/80 text-slate-500'
-      }`}>
-        <p className="italic">"Execute the plan. No negotiation."</p>
-        <p className="text-[10px] text-slate-400 mt-1 uppercase tracking-wider">Ayanokoji Strategic Directive</p>
+      {/* Bottom Utility Dock */}
+      <div className="p-3 border-t border-white/[0.06] space-y-2.5">
+        <div className="flex items-center justify-between px-2 text-xs text-slate-500">
+          <span>Active streak</span>
+          <span className="font-mono tabular-nums text-slate-200 font-medium">
+            {streakStats.currentStreak}d
+          </span>
+        </div>
+
+        <div className="grid grid-cols-4 gap-1">
+          <button
+            onClick={toggleWhiteRoomMode}
+            className={`h-8 rounded-lg flex items-center justify-center transition-colors border ${
+              whiteRoomMode
+                ? 'bg-white text-black border-white'
+                : 'bg-white/[0.02] text-slate-400 border-white/[0.06] hover:text-slate-200 hover:bg-white/[0.05]'
+            }`}
+            title={whiteRoomMode ? 'Exit White Room Mode' : 'Enter White Room Mode'}
+            aria-label="Toggle White Room Mode"
+          >
+            <Eye className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            onClick={() => saveSettings({ soundEffects: !settings.soundEffects })}
+            className="h-8 rounded-lg flex items-center justify-center bg-white/[0.02] text-slate-400 border border-white/[0.06] hover:text-slate-200 hover:bg-white/[0.05] transition-colors"
+            title={settings.soundEffects ? 'Mute Tactile Sound' : 'Enable Tactile Sound'}
+            aria-label="Toggle Sound Effects"
+          >
+            {settings.soundEffects ? (
+              <Volume2 className="w-3.5 h-3.5" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5 text-slate-600" />
+            )}
+          </button>
+
+          <button
+            onClick={onOpenFeatureCompendium}
+            className="h-8 rounded-lg flex items-center justify-center bg-white/[0.02] text-slate-400 border border-white/[0.06] hover:text-slate-200 hover:bg-white/[0.05] transition-colors"
+            title="System Guide"
+            aria-label="Open System Guide"
+          >
+            <BookMarked className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            onClick={onOpenShortcuts}
+            className="h-8 rounded-lg flex items-center justify-center bg-white/[0.02] text-slate-400 border border-white/[0.06] hover:text-slate-200 hover:bg-white/[0.05] transition-colors"
+            title="Keyboard Shortcuts"
+            aria-label="Keyboard Shortcuts"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     </aside>
   );

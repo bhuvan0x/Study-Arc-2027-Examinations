@@ -1,5 +1,6 @@
 import React from 'react';
 import { FocusBlockConfig, FocusTimerStatus } from '../../types/focus';
+import { SlidingNumber } from '../animate-ui/MotionPrimitives';
 
 interface CircularTimerRingProps {
   secondsRemaining: number;
@@ -40,13 +41,10 @@ export const CircularTimerRing: React.FC<CircularTimerRingProps> = ({
   const strokeDashoffset = circumference - (progressPercent / 100) * circumference;
 
   // Format HH:MM:SS or MM:SS
-  const hours = Math.floor(secondsRemaining / 3600);
-  const minutes = Math.floor((secondsRemaining % 3600) / 60);
-  const seconds = secondsRemaining % 60;
-  const timeString =
-    hours > 0
-      ? `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-      : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  const safeSeconds = Math.max(0, Math.floor(secondsRemaining || 0));
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
+  const seconds = safeSeconds % 60;
 
   // Theme colors
   const activeColor = isFocusBlock
@@ -151,35 +149,42 @@ export const CircularTimerRing: React.FC<CircularTimerRingProps> = ({
 
       {/* Centerpiece Content Overlay */}
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
-        {/* Cycle & Status badge */}
+        {/* Cycle & Status */}
         <div className="flex items-center gap-2 mb-1">
           <span
             className="w-2 h-2 rounded-full transition-colors"
             style={{ backgroundColor: statusColor }}
           />
-          <span className="font-mono text-[10px] tracking-widest text-slate-400 font-bold uppercase">
-            CYCLE {String(currentBlockIndex + 1).padStart(2, '0')}/{String(totalBlocks).padStart(2, '0')}
+          <span className="font-mono text-[10px] tracking-widest text-slate-400 font-semibold uppercase flex items-center gap-1">
+            CYCLE <SlidingNumber number={currentBlockIndex + 1} padStart /> / <SlidingNumber number={Math.max(1, totalBlocks)} padStart />
           </span>
         </div>
 
-        {/* Dominant Monospace Digital Time */}
+        {/* Dominant Live Rolling Digital Time */}
         <div
-          className={`font-mono font-black text-5xl sm:text-6xl tracking-tight transition-colors ${
-            isFocusBlock ? 'text-white' : 'text-emerald-300'
-          }`}
-          style={{ fontVariantNumeric: 'tabular-nums' }}
+          className={`font-mono font-bold tracking-tight transition-colors flex items-center justify-center tabular-nums ${
+            hours > 0 ? 'text-4xl sm:text-5xl' : 'text-5xl sm:text-6xl'
+          } ${isFocusBlock ? 'text-white' : 'text-emerald-300'}`}
         >
-          {timeString}
+          {hours > 0 && (
+            <>
+              <SlidingNumber number={hours} padStart />
+              <span className="opacity-50 mx-0.5">:</span>
+            </>
+          )}
+          <SlidingNumber number={minutes} padStart />
+          <span className="opacity-50 mx-0.5">:</span>
+          <SlidingNumber number={seconds} padStart />
         </div>
 
         {/* Block descriptor */}
-        <div className="mt-1 font-mono text-[11px] font-bold tracking-widest uppercase text-slate-300">
-          {currentBlock?.label || (isFocusBlock ? 'DEEP WORK' : 'RECOVERY')}
+        <div className="mt-1.5 text-[11px] font-medium tracking-wider uppercase text-slate-300">
+          {currentBlock?.label || (isFocusBlock ? 'Deep Work' : 'Recovery')}
         </div>
 
-        {/* Percentage badge */}
-        <div className="mt-2 font-mono text-[10px] text-slate-400 px-2 py-0.5 rounded bg-slate-950/70 border border-slate-800">
-          {progressPercent}% EXECUTED · {currentBlock?.durationMinutes}M TOTAL
+        {/* Live Percentage Readout */}
+        <div className="mt-2 font-mono text-[11px] text-slate-400 flex items-center gap-1 tabular-nums">
+          <SlidingNumber number={progressPercent} />% complete · {currentBlock?.durationMinutes}m
         </div>
       </div>
     </div>

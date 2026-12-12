@@ -1,41 +1,67 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
 import {
   formatDateDisplay,
+  formatDisplayDate,
+  formatTime12h,
   addDaysToDate,
   getTodayDateString,
-  timeStringToMinutes,
   formatMinutes,
+  timeStringToMinutes,
 } from '../../utils/dateUtils';
+import { computeWorkloadBudget } from '../../utils/cognitiveEngine';
 import { Task, DayType, TaskCategory } from '../../types';
+import {
+  AnimatedTabs,
+  AnimatedCheckbox,
+  AnimatedProgress,
+  MotionEffect,
+} from '../animate-ui/MotionPrimitives';
 import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  RotateCcw,
   Trash2,
-  Edit2,
-  CheckCircle2,
-  Circle,
-  Filter,
-  Calendar,
-  Layers,
-  Crosshair,
+  Pencil,
+  Play,
+  CalendarClock,
+  ArrowRight,
+  Clock,
 } from 'lucide-react';
 
 interface PlannerViewProps {
   onOpenTaskModal: (task?: Task, defaultStart?: string, defaultEnd?: string) => void;
 }
 
+const CATEGORY_LABELS: Record<TaskCategory, string> = {
+  ACADEMICS: 'Academics',
+  FITNESS: 'Fitness',
+  CODING: 'Coding',
+  PROJECT: 'Project',
+  READING: 'Reading',
+  PERSONAL: 'Personal',
+  RECOVERY: 'Recovery',
+  OTHER: 'Other',
+};
+
+const PRIORITY_TEXT: Record<Task['priority'], { label: string; color: string }> = {
+  CRITICAL: { label: 'Critical', color: 'text-rose-400' },
+  HIGH: { label: 'High', color: 'text-amber-400' },
+  NORMAL: { label: 'Normal', color: 'text-slate-500' },
+  LOW: { label: 'Low', color: 'text-slate-600' },
+};
+
 export const PlannerView: React.FC<PlannerViewProps> = ({ onOpenTaskModal }) => {
   const {
+    settings,
     currentDate,
     setCurrentDate,
     currentDayType,
     setDayTypeOverride,
     tasks,
     toggleTaskComplete,
+    createOrUpdateTask,
     deleteTask,
     loadPresetForCurrentDate,
     clearCurrentDateTasks,
@@ -45,8 +71,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ onOpenTaskModal }) => 
   } = useApp();
 
   const { launchFocusFromTask } = useFocus();
-
-  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<'ALL' | TaskCategory>('ALL');
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const categories: TaskCategory[] = [
     'ACADEMICS',
@@ -59,301 +86,378 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ onOpenTaskModal }) => 
     'OTHER',
   ];
 
-  const handlePrevDay = () => {
-    setCurrentDate(addDaysToDate(currentDate, -1));
-  };
-
-  const handleNextDay = () => {
-    setCurrentDate(addDaysToDate(currentDate, 1));
-  };
-
-  const handleToday = () => {
-    setCurrentDate(getTodayDateString());
-  };
-
-  const filteredTasks = tasks.filter((t) => {
-    if (categoryFilter === 'ALL') return true;
-    return t.category === categoryFilter;
-  });
-
-  // Calculate total minutes planned
-  const totalPlannedMinutes = tasks.reduce(
-    (acc, t) => acc + (t.estimatedDurationMinutes || 0),
-    0
+  const filteredTasks = useMemo(
+    () =>
+      tasks.filter((t) =>
+        categoryFilter === 'ALL' ? true : t.category === categoryFilter
+      ),
+    [tasks, categoryFilter]
   );
 
+  const incompleteTasks = useMemo(
+    () => tasks.filter((t) => !t.completed),
+    [tasks]
+  );
+
+  const totalPlannedMinutes = useMemo(() => {
+    return tasks
+      .filter((t) => t.category !== 'RECOVERY')
+      .reduce((acc, t) => {
+        const diff = timeStringToMinutes(t.endTime) - timeStringToMinutes(t.startTime);
+        return acc + (diff > 0 ? diff : t.estimatedDurationMinutes || 45);
+      }, 0);
+  }, [tasks]);
+
+  const budget = useMemo(
+    () => computeWorkloadBudget(settings, currentDayType, totalPlannedMinutes),
+    [settings, currentDayType, totalPlannedMinutes]
+  );
+
+  const handleDeferUnfinished = async () => {
+    if (incompleteTasks.length === 0) return;
+    const tomorrow = addDaysToDate(currentDate, 1);
+    for (const task of incompleteTasks) {
+      await createOrUpdateTask({ ...task, date: tomorrow });
+    }
+    setStatusNotice(
+      `Deferred ${incompleteTasks.length} unfinished ${
+        incompleteTasks.length === 1 ? 'block' : 'blocks'
+      } to ${formatDisplayDate(tomorrow)}`
+    );
+    setTimeout(() => setStatusNotice(null), 4000);
+  };
+
+  const handleApplyPreset = async (preset: DayType) => {
+    await loadPresetForCurrentDate(preset);
+    setStatusNotice(
+      `Loaded ${preset === 'SCHOOL' ? 'School day' : 'Holiday'} template`
+    );
+    setTimeout(() => setStatusNotice(null), 3500);
+  };
+
+  const surfaceClass = whiteRoomMode
+    ? 'bg-[#0e0e0e] border-neutral-800'
+    : 'bg-[#11131b] border-white/[0.07]';
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto font-mono text-xs">
-      {/* 1. Date Navigation & Day Protocol Header */}
-      <div className={`p-5 rounded-lg border flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
-        whiteRoomMode
-          ? 'bg-neutral-950 border-neutral-700 text-neutral-200'
-          : 'bg-[#090b14]/90 border-slate-800 text-slate-100 backdrop-blur-md'
-      }`}>
-        {/* Date Selector */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded p-1">
-            <button
-              onClick={handlePrevDay}
-              className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition"
-              title="Previous Day"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={handleToday}
-              className="px-2.5 py-1 text-[11px] font-bold rounded bg-slate-900 hover:bg-slate-800 text-violet-300 transition"
-            >
-              TODAY
-            </button>
-            <button
-              onClick={handleNextDay}
-              className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition"
-              title="Next Day"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div>
-            <div className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <span>{formatDateDisplay(currentDate)}</span>
-            </div>
-            <div className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
-              <span>{tasks.length} total blocks</span>
-              <span>·</span>
-              <span>{formatMinutes(totalPlannedMinutes)} planned</span>
-              <span>·</span>
-              <span className="text-emerald-400">{disciplineBreakdown.completedTasks} completed</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Day Type Override Switcher */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[10px] text-slate-400 uppercase tracking-wider">PROTOCOL:</span>
-          {(['SCHOOL', 'HOLIDAY', 'CUSTOM'] as DayType[]).map((type) => {
-            const isSelected = currentDayType === type;
-            return (
+    <div className="space-y-6 max-w-6xl mx-auto">
+      {/* Header & Date Navigator */}
+      <MotionEffect delay={0}>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="inline-flex items-center rounded-xl border border-white/[0.08] bg-white/[0.02] p-0.5">
               <button
-                key={type}
-                onClick={() => setDayTypeOverride(type)}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-all border ${
-                  isSelected
-                    ? 'bg-violet-950/80 border-violet-500 text-violet-200 shadow-sm'
-                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                onClick={() => setCurrentDate(addDaysToDate(currentDate, -1))}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors"
+                title="Previous day"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setCurrentDate(getTodayDateString())}
+                className="px-2.5 py-1 text-xs font-medium text-slate-200 hover:text-white transition-colors"
+              >
+                Today
+              </button>
+              <button
+                onClick={() => setCurrentDate(addDaysToDate(currentDate, 1))}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors"
+                title="Next day"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
+                {formatDateDisplay(currentDate)}
+              </h1>
+              <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
+                {tasks.length} blocks · {formatMinutes(totalPlannedMinutes)} planned ·{' '}
+                {disciplineBreakdown.completedTasks} completed
+              </p>
+            </div>
+          </div>
+
+          <AnimatedTabs<DayType>
+            layoutId="planner-daytype-tabs"
+            value={currentDayType}
+            onChange={(val) => setDayTypeOverride(val)}
+            whiteRoomMode={whiteRoomMode}
+            options={[
+              { value: 'SCHOOL', label: 'School Day' },
+              { value: 'HOLIDAY', label: 'Holiday' },
+              { value: 'CUSTOM', label: 'Custom' },
+            ]}
+          />
+        </div>
+      </MotionEffect>
+
+      {/* Sunsama-Inspired Workload Capacity Strip */}
+      <MotionEffect delay={0.05}>
+        <div className={`rounded-2xl border p-5 ${surfaceClass}`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <CalendarClock className="w-4 h-4 text-sky-400 shrink-0" />
+              <div className="text-sm text-slate-200">
+                <span className="font-mono tabular-nums font-semibold text-white">
+                  {budget.plannedHours}h
+                </span>{' '}
+                <span className="text-slate-400">scheduled of</span>{' '}
+                <span className="font-mono tabular-nums font-semibold text-white">
+                  {budget.targetHours}h
+                </span>{' '}
+                <span className="text-slate-400">daily budget</span>
+              </div>
+              <span className="text-slate-600">·</span>
+              <span
+                className={`text-xs font-medium ${
+                  budget.status === 'OVERBOOKED'
+                    ? 'text-rose-400'
+                    : budget.status === 'STRETCH'
+                    ? 'text-amber-400'
+                    : 'text-emerald-400'
                 }`}
               >
-                [{type} DAY]
+                {budget.status === 'OVERBOOKED'
+                  ? `Overbooked by ${budget.overbookedMinutes}m`
+                  : budget.status === 'STRETCH'
+                  ? 'Stretch load'
+                  : 'Balanced'}
+              </span>
+            </div>
+
+            {incompleteTasks.length > 0 && (
+              <button
+                onClick={handleDeferUnfinished}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors shrink-0"
+              >
+                <span>Defer {incompleteTasks.length} unfinished to tomorrow</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
-            );
-          })}
+            )}
+          </div>
+
+          <div className="mt-3">
+            <AnimatedProgress
+              value={budget.utilizationPercent}
+              colorClass={
+                whiteRoomMode
+                  ? 'bg-white'
+                  : budget.status === 'OVERBOOKED'
+                  ? 'bg-rose-500'
+                  : budget.status === 'STRETCH'
+                  ? 'bg-amber-400'
+                  : 'bg-sky-400'
+              }
+              heightClass="h-1.5"
+            />
+          </div>
+
+          {statusNotice && (
+            <p className="text-xs text-emerald-400 mt-2.5">{statusNotice}</p>
+          )}
         </div>
-      </div>
+      </MotionEffect>
 
-      {/* 2. Planner Action Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-slate-800 bg-slate-950/70">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => onOpenTaskModal()}
-            className="px-3 py-1.5 rounded bg-violet-600 hover:bg-violet-500 text-white font-bold flex items-center gap-1.5 transition shadow-sm"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>NEW TASK BLOCK</span>
-          </button>
-
-          {/* Preset Buttons */}
-          <div className="hidden sm:flex items-center gap-1.5 border-l border-slate-800 pl-2">
+      {/* Action & Filter Toolbar */}
+      <MotionEffect delay={0.08}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => {
-                if (window.confirm('Apply School Day template? This replaces today’s scheduled blocks.')) {
-                  loadPresetForCurrentDate('SCHOOL');
-                }
-              }}
-              className="px-2.5 py-1 rounded border border-slate-800 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition"
-              title="Apply Standard School Day Template (05:30 - 22:30)"
+              onClick={() => onOpenTaskModal()}
+              className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-medium text-white transition-colors"
             >
-              LOAD SCHOOL PRESET
+              <Plus className="w-3.5 h-3.5" />
+              New block
             </button>
 
             <button
-              onClick={() => {
-                if (window.confirm('Apply Holiday Intensive template? This replaces today’s scheduled blocks.')) {
-                  loadPresetForCurrentDate('HOLIDAY');
-                }
-              }}
-              className="px-2.5 py-1 rounded border border-slate-800 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition"
-              title="Apply Holiday Deep Work & Training Template"
+              onClick={() => handleApplyPreset('SCHOOL')}
+              className="px-3 h-9 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] transition-colors"
             >
-              LOAD HOLIDAY PRESET
+              School template
+            </button>
+
+            <button
+              onClick={() => handleApplyPreset('HOLIDAY')}
+              className="px-3 h-9 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] transition-colors"
+            >
+              Holiday template
             </button>
           </div>
-        </div>
 
-        {/* Clear / Filter controls */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded px-2 py-1">
-            <Filter className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-2">
             <select
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="bg-transparent text-slate-200 text-[11px] focus:outline-none"
+              onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | TaskCategory)}
+              className="h-9 px-3 rounded-lg bg-[#11131b] border border-white/[0.08] text-xs text-slate-200 outline-none focus:border-violet-500/60"
             >
-              <option value="ALL">ALL CATEGORIES</option>
+              <option value="ALL">All categories</option>
               {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>
+                  {CATEGORY_LABELS[c]}
+                </option>
               ))}
             </select>
-          </div>
 
-          <button
-            onClick={() => {
-              if (tasks.length > 0 && window.confirm('Clear all tasks for this date?')) {
-                clearCurrentDateTasks();
-              }
-            }}
-            className="p-1.5 rounded border border-slate-800 text-slate-400 hover:text-rose-400 hover:border-rose-900 transition"
-            title="Clear Day Schedule"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* 3. Interactive Timeline & Detailed Blocks */}
-      <div className="space-y-2.5">
-        {filteredTasks.length === 0 ? (
-          <div className="p-12 text-center rounded-lg border border-dashed border-slate-800 bg-slate-950/40 space-y-3">
-            <div className="text-slate-400">No scheduled blocks match the current criteria.</div>
-            <div className="flex items-center justify-center gap-3">
-              <button
-                onClick={() => onOpenTaskModal()}
-                className="px-3 py-1.5 rounded bg-violet-600 text-white font-medium"
-              >
-                Create Custom Block
-              </button>
-              <button
-                onClick={() => loadPresetForCurrentDate(currentDayType)}
-                className="px-3 py-1.5 rounded border border-slate-700 bg-slate-900 text-slate-200"
-              >
-                Load Default {currentDayType} Schedule
-              </button>
-            </div>
-          </div>
-        ) : (
-          filteredTasks.map((task) => {
-            const isCompleted = task.completed;
-            const priorityColors = {
-              CRITICAL: 'text-rose-400 border-rose-900/60 bg-rose-950/20',
-              HIGH: 'text-amber-400 border-amber-900/60 bg-amber-950/20',
-              NORMAL: 'text-blue-400 border-blue-900/60 bg-blue-950/20',
-              LOW: 'text-slate-400 border-slate-800 bg-slate-950/20',
-            };
-
-            return (
-              <div
-                key={task.id}
-                className={`p-4 rounded-lg border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                  isCompleted
-                    ? 'bg-slate-950/40 border-slate-900 opacity-60'
-                    : 'bg-[#090b14]/90 border-slate-800/90 hover:border-slate-700 shadow-sm'
-                }`}
-              >
-                {/* Left: Checkbox + Time + Details */}
-                <div className="flex items-start gap-3.5 min-w-0 flex-1">
+            {tasks.length > 0 && (
+              confirmClear ? (
+                <div className="flex items-center gap-1.5">
                   <button
-                    onClick={() => toggleTaskComplete(task.id)}
-                    className="mt-0.5 text-slate-400 hover:text-emerald-400 transition"
+                    onClick={async () => {
+                      await clearCurrentDateTasks();
+                      setConfirmClear(false);
+                    }}
+                    className="px-2.5 h-9 rounded-lg bg-rose-500/20 border border-rose-500/40 text-xs font-medium text-rose-300 hover:bg-rose-500/30 transition-colors"
                   >
-                    {isCompleted ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                    ) : (
-                      <Circle className="w-5 h-5 text-slate-600 hover:text-slate-300" />
-                    )}
+                    Confirm clear
                   </button>
+                  <button
+                    onClick={() => setConfirmClear(false)}
+                    className="px-2 h-9 rounded-lg text-xs text-slate-400 hover:text-white transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setConfirmClear(true)}
+                  className="w-9 h-9 rounded-lg flex items-center justify-center border border-white/[0.07] text-slate-500 hover:text-rose-400 hover:border-rose-500/30 transition-colors"
+                  title="Clear day schedule"
+                  aria-label="Clear day schedule"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      </MotionEffect>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className="font-bold text-slate-200 text-xs bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
-                        {task.startTime} – {task.endTime}
-                      </span>
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded border ${priorityColors[task.priority]}`}>
-                        {task.priority}
-                      </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded border border-slate-800 bg-slate-900 text-slate-300">
-                        {task.category}
-                      </span>
-                      <span className="text-[10px] text-slate-400">
-                        {task.estimatedDurationMinutes}m est
-                      </span>
+      {/* Clean Linear-Grade Block List */}
+      <MotionEffect delay={0.11}>
+        <div className={`rounded-2xl border overflow-hidden ${surfaceClass}`}>
+          {filteredTasks.length === 0 ? (
+            <div className="px-6 py-14 text-center space-y-3">
+              <Clock className="w-6 h-6 text-slate-600 mx-auto" />
+              <p className="text-sm text-slate-400">
+                No time blocks scheduled for this view.
+              </p>
+              <div className="flex items-center justify-center gap-3 pt-1">
+                <button
+                  onClick={() => onOpenTaskModal()}
+                  className="px-3.5 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-medium text-white transition-colors"
+                >
+                  Create block
+                </button>
+                <button
+                  onClick={() => handleApplyPreset(currentDayType)}
+                  className="px-3.5 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-xs font-medium text-slate-300 transition-colors"
+                >
+                  Load {currentDayType === 'SCHOOL' ? 'School' : 'Holiday'} template
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="divide-y divide-white/[0.05]">
+              {filteredTasks.map((task) => {
+                const priorityMeta = PRIORITY_TEXT[task.priority];
+                return (
+                  <div
+                    key={task.id}
+                    className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 transition-colors ${
+                      task.completed ? 'opacity-55' : 'hover:bg-white/[0.02]'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                      <div className="mt-0.5">
+                        <AnimatedCheckbox
+                          checked={task.completed}
+                          onChange={() => toggleTaskComplete(task.id)}
+                          accent={task.priority === 'CRITICAL' ? 'rose' : 'emerald'}
+                          ariaLabel={`Toggle ${task.title}`}
+                        />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono tabular-nums text-slate-500">
+                          <span className="text-slate-300">
+                            {formatTime12h(task.startTime)} – {formatTime12h(task.endTime)}
+                          </span>
+                          <span>·</span>
+                          <span>{CATEGORY_LABELS[task.category]}</span>
+                          <span>·</span>
+                          <span className={priorityMeta.color}>{priorityMeta.label}</span>
+                          <span>·</span>
+                          <span>{task.estimatedDurationMinutes}m</span>
+                        </div>
+
+                        <h3
+                          onClick={() => onOpenTaskModal(task)}
+                          className={`text-sm mt-1 cursor-pointer ${
+                            task.completed
+                              ? 'line-through text-slate-500'
+                              : 'text-slate-100 font-medium hover:text-white'
+                          }`}
+                        >
+                          {task.title}
+                        </h3>
+
+                        {task.description && (
+                          <p className="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+                            {task.description}
+                          </p>
+                        )}
+
+                        {task.tags.length > 0 && (
+                          <div className="text-[11px] text-slate-500 mt-1.5">
+                            {task.tags.map((t) => `#${t}`).join('  ')}
+                          </div>
+                        )}
+                      </div>
                     </div>
 
-                    <h3 className={`text-sm font-bold font-sans ${isCompleted ? 'line-through text-slate-400' : 'text-white'}`}>
-                      {task.title}
-                    </h3>
+                    <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                      {!task.completed && (
+                        <button
+                          onClick={() => {
+                            launchFocusFromTask(task);
+                            setActiveView('focus');
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-violet-500/12 hover:bg-violet-500/20 text-violet-300 text-xs font-medium transition-colors"
+                          title="Start deep work session"
+                        >
+                          <Play className="w-3 h-3 fill-current" />
+                          Focus
+                        </button>
+                      )}
 
-                    {task.description && (
-                      <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                        {task.description}
-                      </p>
-                    )}
+                      <button
+                        onClick={() => onOpenTaskModal(task)}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+                        title="Edit block"
+                        aria-label="Edit block"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
 
-                    {task.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {task.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="text-[10px] text-violet-400 bg-violet-950/30 px-1.5 py-0.2 rounded border border-violet-900/40"
-                          >
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                      <button
+                        onClick={() => deleteTask(task.id)}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-400 hover:bg-white/[0.06] transition-colors"
+                        title="Delete block"
+                        aria-label="Delete block"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-
-                {/* Right: Actions */}
-                <div className="flex items-center gap-2 self-end sm:self-auto border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-800/80">
-                  {!task.completed && (
-                    <button
-                      onClick={() => {
-                        launchFocusFromTask(task);
-                        setActiveView('focus');
-                      }}
-                      className="px-2 py-1 rounded bg-violet-950/80 hover:bg-violet-900 border border-violet-600 text-violet-300 font-mono text-[10px] font-bold flex items-center gap-1 transition shadow-sm"
-                      title="Engage deep work in Focus Lab"
-                    >
-                      <Crosshair className="w-3 h-3" />
-                      <span>START FOCUS</span>
-                    </button>
-                  )}
-
-                  <button
-                    onClick={() => onOpenTaskModal(task)}
-                    className="p-1.5 rounded border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition"
-                    title="Edit Task Block"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      if (window.confirm(`Delete task "${task.title}"?`)) {
-                        deleteTask(task.id);
-                      }
-                    }}
-                    className="p-1.5 rounded border border-slate-800 hover:border-rose-900 text-slate-400 hover:text-rose-400 transition"
-                    title="Delete Task Block"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </MotionEffect>
     </div>
   );
 };

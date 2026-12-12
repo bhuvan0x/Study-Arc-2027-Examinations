@@ -1,216 +1,142 @@
 import React from 'react';
-import { DisciplineBreakdown } from '../../types';
-import { Award, ChevronRight, Sparkles, Target, Zap } from 'lucide-react';
+import { motion } from 'motion/react';
+import { DisciplineScoreBreakdown } from '../../types';
+import { SlidingNumber, AnimatedProgress, SpotlightSurface } from '../animate-ui/MotionPrimitives';
+import { ChevronRight } from 'lucide-react';
 
 interface DisciplineScoreDialProps {
-  breakdown: DisciplineBreakdown;
-  onOpenBreakdown: () => void;
-  whiteRoomMode?: boolean;
+  breakdown: DisciplineScoreBreakdown;
+  whiteRoomMode: boolean;
+  onClick?: () => void;
 }
+
+const getTierSummary = (score: number): { label: string; colorClass: string; stroke: string } => {
+  if (score >= 90) return { label: 'Peak execution', colorClass: 'text-emerald-400', stroke: '#34d399' };
+  if (score >= 75) return { label: 'Strong discipline', colorClass: 'text-violet-400', stroke: '#8b5cf6' };
+  if (score >= 50) return { label: 'Steady progress', colorClass: 'text-amber-400', stroke: '#fbbf24' };
+  return { label: 'Needs focus', colorClass: 'text-slate-400', stroke: '#94a3b8' };
+};
 
 export const DisciplineScoreDial: React.FC<DisciplineScoreDialProps> = ({
   breakdown,
-  onOpenBreakdown,
-  whiteRoomMode = false,
+  whiteRoomMode,
+  onClick,
 }) => {
   const score = Math.max(0, Math.min(100, Math.round(breakdown.score)));
-
-  // SVG Gauge calculations
-  const size = 160;
-  const strokeWidth = 10;
-  const center = size / 2;
-  const radius = center - strokeWidth - 6;
+  const tier = getTierSummary(score);
+  const radius = 46;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (score / 100) * circumference;
+  const targetOffset = circumference - (score / 100) * circumference;
 
-  // Grade classification
-  const getGrade = (s: number) => {
-    if (s >= 90) return { label: 'S-TIER // SUPREME', color: 'text-violet-300' };
-    if (s >= 80) return { label: 'A-TIER // OPTIMAL', color: 'text-emerald-300' };
-    if (s >= 70) return { label: 'B-TIER // ACCEPTABLE', color: 'text-blue-300' };
-    if (s >= 50) return { label: 'C-TIER // DEFICIT', color: 'text-amber-300' };
-    return { label: 'CRITICAL DISCIPLINE DROP', color: 'text-rose-400' };
-  };
+  const focusPercent = Math.min(100, Math.round((breakdown.focusMinutes / 90) * 100));
 
-  const grade = getGrade(score);
+  const metrics = [
+    {
+      label: 'Schedule adherence',
+      value: Math.round(breakdown.scheduleAdherencePercent),
+      display: `${Math.round(breakdown.scheduleAdherencePercent)}%`,
+      color: whiteRoomMode ? 'bg-white' : 'bg-violet-500',
+    },
+    {
+      label: 'Priority completion',
+      value: Math.round(breakdown.priorityCompletionPercent),
+      display: `${Math.round(breakdown.priorityCompletionPercent)}%`,
+      color: whiteRoomMode ? 'bg-neutral-300' : 'bg-emerald-500',
+    },
+    {
+      label: 'Consistency',
+      value: Math.round(breakdown.consistencyPercent),
+      display: `${Math.round(breakdown.consistencyPercent)}%`,
+      color: whiteRoomMode ? 'bg-neutral-400' : 'bg-sky-500',
+    },
+    {
+      label: 'Deep focus',
+      value: focusPercent,
+      display: `${breakdown.focusMinutes}m`,
+      color: whiteRoomMode ? 'bg-neutral-500' : 'bg-amber-400',
+    },
+  ];
 
   return (
-    <div
-      onClick={onOpenBreakdown}
-      className={`rounded-xl border p-5 font-mono cursor-pointer transition-all group ${
-        whiteRoomMode
-          ? 'bg-neutral-950 border-neutral-800 hover:border-neutral-700'
-          : 'bg-[#090b14]/90 border-slate-800 hover:border-violet-500/50 shadow-lg hover:shadow-[0_0_25px_rgba(139,92,246,0.15)]'
-      }`}
+    <SpotlightSurface
+      whiteRoomMode={whiteRoomMode}
+      onClick={onClick}
+      className={`p-5 ${onClick ? 'cursor-pointer' : ''}`}
     >
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
-        {/* Left: Circular SVG Dial */}
-        <div className="relative flex items-center justify-center select-none flex-shrink-0">
-          <svg width={size} height={size} className="transform -rotate-90">
-            <defs>
-              <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#c084fc" />
-                <stop offset="50%" stopColor="#8b5cf6" />
-                <stop offset="100%" stopColor="#6366f1" />
-              </linearGradient>
-            </defs>
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-100">Discipline Index</h3>
+          <p className={`text-xs mt-0.5 ${whiteRoomMode ? 'text-neutral-400' : tier.colorClass}`}>
+            {tier.label}
+          </p>
+        </div>
+        {onClick && (
+          <span className="text-xs text-slate-500 flex items-center gap-0.5">
+            Details
+            <ChevronRight className="w-3.5 h-3.5" />
+          </span>
+        )}
+      </div>
 
-            {/* Background circle */}
+      <div className="flex items-center gap-5">
+        {/* Radial Progress Ring */}
+        <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
+          <svg className="w-28 h-28 -rotate-90" viewBox="0 0 112 112">
             <circle
-              cx={center}
-              cy={center}
+              cx="56"
+              cy="56"
               r={radius}
-              stroke={whiteRoomMode ? '#262626' : 'rgba(255, 255, 255, 0.06)'}
-              strokeWidth={strokeWidth}
               fill="none"
+              stroke="rgba(255,255,255,0.06)"
+              strokeWidth="7"
             />
-
-            {/* Calibrated ticks */}
-            {Array.from({ length: 36 }).map((_, i) => {
-              const angle = (i * 10 * Math.PI) / 180;
-              const isTargetTick = i === Math.round(36 * 0.75); // 75% target marker
-              const r1 = radius + 6;
-              const r2 = r1 - 3;
-              const x1 = center + r1 * Math.cos(angle);
-              const y1 = center + r1 * Math.sin(angle);
-              const x2 = center + r2 * Math.cos(angle);
-              const y2 = center + r2 * Math.sin(angle);
-
-              return (
-                <line
-                  key={i}
-                  x1={x1}
-                  y1={y1}
-                  x2={x2}
-                  y2={y2}
-                  stroke={isTargetTick ? '#38bdf8' : 'rgba(148, 163, 184, 0.2)'}
-                  strokeWidth={isTargetTick ? 2 : 1}
-                />
-              );
-            })}
-
-            {/* Animated progress arc */}
-            <circle
-              cx={center}
-              cy={center}
+            <motion.circle
+              cx="56"
+              cy="56"
               r={radius}
-              stroke="url(#scoreGradient)"
-              strokeWidth={strokeWidth}
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-              strokeLinecap="round"
               fill="none"
-              className="transition-all duration-1000 ease-out"
+              stroke={whiteRoomMode ? '#ffffff' : tier.stroke}
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              initial={{ strokeDashoffset: circumference }}
+              animate={{ strokeDashoffset: targetOffset }}
+              transition={{ type: 'spring', stiffness: 90, damping: 20 }}
             />
           </svg>
-
-          {/* Center text in dial */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-            <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-              SCORE
-            </div>
-            <div className="text-3xl font-black text-white tracking-tight">
-              {score}%
-            </div>
-            <div className="text-[9px] text-slate-400">
-              TARGET ≥ 75%
-            </div>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <SlidingNumber
+              number={score}
+              className="text-2xl font-bold text-white tracking-tight"
+            />
+            <span className="text-[10px] text-slate-500 mt-0.5 font-mono">/ 100</span>
           </div>
         </div>
 
-        {/* Right: Analytical Breakdown Grid */}
-        <div className="flex-1 w-full space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-violet-400 flex items-center gap-1.5">
-                <Award className="w-3.5 h-3.5" />
-                <span>MATHEMATICAL DISCIPLINE VECTOR</span>
+        {/* Clean Metric Breakdown */}
+        <div className="flex-1 space-y-2.5 min-w-0">
+          {metrics.map((m) => (
+            <div key={m.label} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-400 truncate">{m.label}</span>
+                <span className="font-mono tabular-nums text-slate-200 ml-2 shrink-0">
+                  {m.display}
+                </span>
               </div>
-              <div className={`text-xs font-bold ${grade.color} mt-0.5`}>
-                {grade.label}
-              </div>
+              <AnimatedProgress value={m.value} colorClass={m.color} heightClass="h-1" />
             </div>
-
-            <span className="text-[10px] text-slate-400 group-hover:text-violet-300 flex items-center gap-1 transition">
-              <span>VIEW FORMULA</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
-
-          {/* 5 Weighted Bars */}
-          <div className="space-y-1.5 text-[11px]">
-            {/* 1. Execution (35%) */}
-            <div>
-              <div className="flex justify-between text-slate-400 mb-0.5">
-                <span>Task Execution (35% weight)</span>
-                <span className="text-white font-bold">{breakdown.taskCompletionPercent}%</span>
-              </div>
-              <div className="h-1.5 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                <div
-                  className="h-full bg-violet-500 rounded-full"
-                  style={{ width: `${breakdown.taskCompletionPercent}%` }}
-                />
-              </div>
-            </div>
-
-            {/* 2. Schedule Adherence (20%) */}
-            <div>
-              <div className="flex justify-between text-slate-400 mb-0.5">
-                <span>Schedule Adherence (20% weight)</span>
-                <span className="text-white font-bold">{breakdown.timeBlockAdherencePercent}%</span>
-              </div>
-              <div className="h-1.5 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                <div
-                  className="h-full bg-blue-500 rounded-full"
-                  style={{ width: `${breakdown.timeBlockAdherencePercent}%` }}
-                />
-              </div>
-            </div>
-
-            {/* 3. Academic Progress (20%) */}
-            <div>
-              <div className="flex justify-between text-slate-400 mb-0.5">
-                <span>Academic Syllabus Progress (20% weight)</span>
-                <span className="text-white font-bold">{breakdown.academicProgressPercent}%</span>
-              </div>
-              <div className="h-1.5 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                <div
-                  className="h-full bg-indigo-500 rounded-full"
-                  style={{ width: `${breakdown.academicProgressPercent}%` }}
-                />
-              </div>
-            </div>
-
-            {/* 4. Focus Consistency (15%) */}
-            <div>
-              <div className="flex justify-between text-slate-400 mb-0.5">
-                <span>Focus Consistency (15% weight)</span>
-                <span className="text-white font-bold">{breakdown.focusScorePercent}%</span>
-              </div>
-              <div className="h-1.5 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                <div
-                  className="h-full bg-emerald-500 rounded-full"
-                  style={{ width: `${breakdown.focusScorePercent}%` }}
-                />
-              </div>
-            </div>
-
-            {/* 5. Non-Negotiable Objectives (10%) */}
-            <div>
-              <div className="flex justify-between text-slate-400 mb-0.5">
-                <span>Daily Objectives (10% weight)</span>
-                <span className="text-white font-bold">{breakdown.objectiveCompletionPercent}%</span>
-              </div>
-              <div className="h-1.5 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                <div
-                  className="h-full bg-amber-500 rounded-full"
-                  style={{ width: `${breakdown.objectiveCompletionPercent}%` }}
-                />
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
-    </div>
+
+      {breakdown.nonNegotiablesTotal > 0 && (
+        <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-slate-400">
+          <span>Non-negotiables</span>
+          <span className="font-mono tabular-nums text-slate-200">
+            {breakdown.nonNegotiablesCompleted} / {breakdown.nonNegotiablesTotal}
+          </span>
+        </div>
+      )}
+    </SpotlightSurface>
   );
 };

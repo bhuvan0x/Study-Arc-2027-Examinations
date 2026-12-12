@@ -1,153 +1,127 @@
-# WINTER ARC // DISCIPLINE SYSTEM & FOCUS LAB
+# WINTER ARC — Discipline OS, CBSE 2027 Command Center & Focus Lab
 
 > *"Do not measure motivation. Measure execution."*
 
-A local-first tactical personal day planner, strategic discipline engine, CBSE academic mastery command center, and deep-work **Focus Lab** with procedural ambient audio synthesis. Built with a sterile **White Room** / Ayanokoji analytical interface and Sakuta-inspired dark violet/indigo atmospheric aesthetic.
+A local-first tactical personal operating system, **CBSE 2026–27 Academic Mastery Command Center**, and deep-work **Focus Lab** featuring an obsidian **Animate UI** interface (`Plus Jakarta Sans` + `JetBrains Mono` live tabular numerals), official **CBSE 2027 Board Exam Date Sheet Countdown & Gap Analyzer**, persistent **Lofi Girl YouTube Live Study Radio**, procedural Web Audio soundscapes, Obsidian-style knowledge graph, and complete offline IndexedDB storage.
 
 ---
 
-## 📸 Interface Preview & Features
+## Interface Preview & Features
 
 ![Winter Arc Discipline System Overview](./src/assets/images/winter_arc_overview_1791395861665.jpg)
-*Figure 1: Winter Arc Command Center — Daily Routine Timeline, NCERT Academic Progress, Non-Negotiables, and Mathematical Discipline Score.*
+*Figure 1: Winter Arc Command Center — Daily Routine Timeline, Official CBSE 2027 Exam Countdown, Circadian Guidance, and Mathematical Discipline Score.*
 
 ---
 
 ![Focus Lab & Procedural Audio System](./src/assets/images/focus_lab_system_1791395872495.jpg)
-*Figure 2: Focus Lab — Precision Pomodoro Engine, Multi-Cycle Timeline, Procedural Web Audio Soundscapes, and Real-Time Frequency Visualizer.*
+*Figure 2: Focus Lab — Live Rolling Pomodoro Engine, Lofi Girl YouTube Live Radio, Procedural Web Audio Soundscapes, and Real-Time Frequency Visualizer.*
 
 ---
 
-## ⚡ Core Capabilities & Architecture
+## Core Capabilities & Architecture
 
-### 1. 🛡️ Local-First & Zero-Surveillance Architecture
-- **100% Offline Resilience**: All data (daily plans, tasks, objectives, NCERT academic syllabus status, focus sessions, pause events, and audio playlists) is stored locally in the browser via **IndexedDB**.
-- **No Cloud Dependency / Zero Telemetry**: Operates completely hermetic without external authentication servers or cloud trackers.
-- **Full Data Ownership**: 1-click JSON full export and import for seamless backup and cross-device migration.
-- **PWA & Desktop App Ready**: Service Worker enabled with offline caching and standalone display mode.
-
----
-
-### 2. 🎯 Tactical Dashboard (HOME)
-- **Mathematical Discipline Score (0–100)**: Transparent calculation balancing task execution (35%), schedule adherence (20%), academic syllabus progress (20%), focus consistency (15%), and daily non-negotiable objectives (10%).
-- **Day Type Intelligence**: Automatic classification for **School Days**, **Holidays/Sundays**, **Exam/Coaching Days**, and manual overrides with real-time study capacity calculations.
-- **Timeline At-A-Glance**: Live current task highlight, upcoming milestone preview, and remaining day capacity.
-- **Top 3 Non-Negotiable Directives**: Hard commitment tracker for daily priority targets.
+### 1. Local-First Privacy & Instant Log Out Wipe
+- **100% Local Persistence**: Every record—tasks, day plans, CBSE syllabus progress, focus sessions, pause analytics, training logs, strategy cases, knowledge cards, and audio library—lives locally in **IndexedDB** (schema v4, 24 object stores).
+- **Zero Telemetry & Zero Cloud Lock-In**: No external trackers or forced cloud accounts.
+- **Portable JSON Backup & Restore**: 1-click full workspace export and import from Settings.
+- **Log Out & Erase All Data**: Dedicated Settings action with inline 2-step confirmation that permanently wipes every IndexedDB store, `localStorage`, and `sessionStorage`, returning cleanly to fresh profile initialization.
 
 ---
 
-### 3. ⏱️ Focus Lab — Deep Work & Pomodoro Engine (FOCUS LAB)
-- **Universal Pomodoro Presets**:
-  - `UNIVERSAL FOCUS`: 3-Hour high-output structure (50m Focus / 10m Break × 3 cycles)
-  - `CLASSIC`: Traditional 25m Focus / 5m Break
-  - `EXTENDED`: 50m Focus / 10m Break
-  - `DEEP WORK`: 90m Focus / 15m Break
-  - `CUSTOM BUILDER`: Construct arbitrary multi-block sequences with custom focus blocks, short breaks, and long breaks.
-- **Throttling-Proof Background Accuracy**: Time calculation relies strictly on high-precision delta timestamps (`targetEndTimestamp - currentTimestamp`), preventing drift when tabs are backgrounded, minimized, or CPU-throttled.
-- **Pauses vs. Healthy Breaks Tracking**: Distinguishes scheduled recovery breaks from unplanned interruptions. Logs pause timestamps, resume timestamps, duration, and optional distraction reason.
-- **Objective Commitment & After-Session Debrief**: Prompts for intentional session objectives before starting, followed by completion status rating (Completed, Partial, Abandoned) and reflective debriefing.
-- **Distraction-Free White Room HUD**: Fullscreen immersive mode (`F` or `Space` to toggle, `Esc` to exit) stripping all UI noise to leave only the timer, objective, and audio state.
+### 2. Official CBSE 2027 Board Exam Countdown & Gap Analyzer
+- **Verified Official 2027 Date Sheet (Released Nov 6, 2026)**: Preloaded with verified Class 12 (`Feb 16 – Apr 9, 2027`) and Class 10 (`Feb 16 – Mar 9, 2027`) exam schedules anchored to **10:30 AM – 1:30 PM IST**.
+- **Live Animated Countdown (`Days · Hours · Minutes · Seconds`)**: Real-time ticking Animate UI `SlidingNumber` display on both the Command Center and Academics views. Click any subject paper to target the live countdown timer directly to that exam.
+- **Automated Prep-Gap Crunch Analysis**: Calculates exact full preparation days between consecutive papers, flags crunch windows (such as 1 day between Physics & Physical Education, or 3 days between English & Mathematics), and displays chapter readiness inline.
+- **Synced to Your Selected Subjects**: Defaults to the **My Subjects** view filtered automatically by your active subjects in Settings, with instant stream switches (`PCM`, `PCB`, `Commerce`, `All`).
 
 ---
 
-### 4. 🎧 Audio Lab — Procedural Audio & Personal Library
-- **Procedural Mathematical Soundscapes (Web Audio API)**: Zero-network, license-clean synthesizers that run entirely offline without copyrighted samples:
-  - **40 Hz Gamma Binaural Beats**: Dual precision sine oscillators for neural synchronization.
-  - **Low-Frequency Focus Drone**: Grounding resonant sub-bass drone for sustained attention.
-  - **Nature Elements**: Procedural White/Pink filtered rain, heavy downpour, forest wind, ocean surge, and crackling fireplace.
-  - **Color Noises**: Calibrated Brown noise, Pink noise, and White noise generators.
-- **Transparent Open Licensing**: All built-in soundscapes are CC0 / mathematical algorithms with explicit licensing metadata.
-- **Personal Audio Importer**: Import local audio files (`.mp3`, `.wav`, `.ogg`, `.m4a`, `.aac`, `.flac`) via the browser File API into IndexedDB. Files are never uploaded to any remote server.
-- **Playlist & Player HUD**: Multi-playlist creation, reordering, shuffle, loop, seek, volume control, and dynamic canvas frequency visualizer.
-- **Focus Auto-Sync**: Audio automatically engages when focus sessions start, pauses on breaks (optional), and ceases upon session conclusion.
+### 3. Customizable CBSE Subject Profile (Physical Education Default)
+- **Class 9–12 NCERT Rationalized Curriculum**:
+  - **Default Class 12 Track**: Physics (`PHY-042`), Chemistry (`CHE-043`), Mathematics (`MAT-041`), English Core (`ENG-301`), and **Physical Education (`PE-048`, all 10 NCERT units)** replacing Computer Science as the default 5th subject.
+  - **Full Selectable Electives**: Toggle **Computer Science (`CS-083`)**, **Biology (`BIO-044`)**, **Accountancy (`ACC-055`)**, **Economics (`ECO-030`)**, and **Business Studies (`BST-054`)** (plus all 5 Class 10 core subjects) anytime in **Settings** or during onboarding.
+- **1-Click Stream Presets**: Instantly switch between *PCM + Physical Education*, *PCM + Computer Science*, *PCB + Physical Education*, or *Commerce + Physical Education*, or customize any combination.
+- **Full System Sync**: Updating your subjects in Settings automatically recalculates syllabus completion %, remaining workload hours, weak chapter alerts, daily planner study rotation, and your earliest official 2027 exam countdown date.
 
 ---
 
-### 5. 📚 NCERT Academic Command Center (ACADEMICS)
-- **Built-in Class 9–12 Syllabus Database**: Complete chapter breakdowns across Physics, Chemistry, Mathematics, and Biology.
-- **5-Stage Mastery Progression**:
-  - `NOT_STARTED` ➔ `THEORY_READING` ➔ `QUESTION_PRACTICE` ➔ `PYQ_SOLVED` ➔ `MASTERED`
-- **Cognitive Metrics**: Chapter difficulty ratings, concept density weighting, and revision buffer countdowns.
-- **CBSE Board Exam Countdown**: High-precision countdown timers to official board exam schedules with subject-specific readiness gauges.
-- **Instant Focus Link**: Launch tailored Deep Work blocks directly linked to any specific syllabus chapter.
+### 4. Focus Lab — Live Numbering Pomodoro, Lofi Girl Live Radio & Audio Lab
+- **YouTube Lofi Girl 24/7 Live Study Radio**: Embedded live stream (`youtube.com/watch?v=rFZHOHl-L8A`) directly inside Focus Lab with **Tune In Live / Stop**, **Show Video / Audio-Only** collapse (keeps streaming continuously across Focus Lab tabs without interruption), and auto-pause conflict prevention with procedural soundscapes.
+- **Live Numbering Telemetry (`01 – 04`)**:
+  - Spring-animated `SlidingNumber` live rolling digits for **Stream Time (`HH:MM:SS`)**, **Live 24-Hour Clock (`HH:MM:SS`)**, **Active Focus Cycle**, **Days to Exam**, **Circular Pomodoro Countdown**, **Completion %**, and zero-padded numbered track catalogs (`01`, `02`, `03`...).
+- **Universal Pomodoro Presets & Custom Builder**: `UNIVERSAL FOCUS` (50/10 × 3), `CLASSIC` (25/5), `EXTENDED` (50/10), `DEEP WORK` (90/15), and multi-block custom sequences with throttling-proof timestamp accuracy.
+- **Procedural Web Audio Soundscapes**: Offline CC0 Web Audio API synthesizers (40 Hz Gamma Binaural Beats, Low-Frequency Focus Drone, Rain, Forest Wind, Ocean Surge, Brown/Pink/White Noise) plus local `.mp3`/`.wav`/`.flac` IndexedDB audio importer and real-time frequency visualizer.
+- **Fullscreen White Room Environment**: Distraction-free HUD (`F` to enter, `Esc` to exit) with pause reason logging and session debriefing.
 
 ---
 
-### 6. 📊 Analytical Intelligence & Discipline Tracking (ANALYTICS)
-- **Longitudinal Trendlines**: 7-day, 30-day, and 90-day trajectory graphs for discipline score, actual study hours, and schedule fidelity.
-- **Focus Consistency Auditing**: Planned vs. actual focus hours, average uninterrupted block length, and pause frequency.
-- **Failure Point Diagnostics**: Unplanned interruption patterns and subject time allocation heatmaps.
+### 5. Command Center, Planner, Knowledge Graph & Training Lab
+- **Command Center (Dashboard)**: Live Mathematical Discipline Score (`0–100`), Endel-inspired circadian energy phase indicator, Sunsama-style daily workload capacity meter, Non-Negotiable Directives, and Exam Countdown.
+- **Planner & Calendar**: Automatic School / Holiday / Exam day detection, Indian holiday calendar intelligence, and 1-click sync of priority CBSE chapters directly into today's study blocks.
+- **Knowledge Lab**: Interactive SVG Knowledge Graph linking concepts alongside Anki-style 3D flip active-recall review cards.
+- **Training, Strategy & Project Labs**: Whoop-inspired recovery/strain tracking with bilateral martial arts (Left Hand / Right Hand) technique drills, daily logic & strategic case reviews, and personal project boards.
 
 ---
 
-### 7. 🗓️ Planner, Calendar & Daily Review (PLAN / CALENDAR / REVIEW)
-- **Dynamic Day Planner**: Drag-and-drop block reorganization, time budget allocation, and study vs. school balance analysis.
-- **Milestone Calendar**: Unified timeline integrating CBSE exams, school tests, coaching tests, and personal goals.
-- **After-Action Review (AAR)**: Nightly retrospective interface auditing task execution rate, failure reasons, and discipline grade.
-
----
-
-## 🛠️ Technology Stack
+## Technology Stack
 
 | Layer | Technology |
 |---|---|
 | **Framework** | React 19 + TypeScript (Strict Mode) |
+| **Animation & UI** | Framer Motion (`motion/react`) + Custom Animate UI Primitives (`SlidingNumber`, `AnimatedTabs`, `AnimatedCheckbox`, `SpotlightSurface`) |
 | **Build Tool** | Vite 6 |
-| **Styling** | Tailwind CSS v4 (Obsidian & Violet White Room Palette) |
-| **Local Database** | IndexedDB (Native schema v3 with zero ORM overhead) |
-| **Audio Engine** | Web Audio API (Native `AudioContext`, `BiquadFilter`, `AnalyserNode`, `OscillatorNode`) |
+| **Styling** | Tailwind CSS v4 (Obsidian `#090a0f` / `#11131b` + White Room Monochrome) |
+| **Typography** | `Plus Jakarta Sans` (UI) + `JetBrains Mono` `tabular-nums` (Live Timers & Telemetry) |
+| **Local Database** | IndexedDB (Native Schema v4 · 24 Stores) |
+| **Audio & Streaming** | Web Audio API Procedural Engine + Embedded YouTube Lofi Girl Live Radio |
 | **Icons** | Lucide React |
-| **PWA** | Vite PWA Plugin with offline Service Worker support |
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 - Node.js 18+ or 20+
-- npm, yarn, or pnpm
+- npm, bun, yarn, or pnpm
 
 ### Installation
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/your-username/winter-arc-discipline.git
-   cd winter-arc-discipline
-   ```
-
-2. **Install dependencies**:
+1. **Install dependencies**:
    ```bash
    npm install
    ```
 
-3. **Launch the development server**:
+2. **Launch the development server**:
    ```bash
    npm run dev
    ```
    Open `http://localhost:3000` in your browser.
 
-4. **Production Build**:
+3. **Type-check & Production Build**:
    ```bash
+   npm run lint
    npm run build
    ```
 
 ---
 
-## ⌨️ Keyboard Shortcuts (Focus Lab)
+## Keyboard Shortcuts
 
 | Shortcut | Action |
 |---|---|
-| `Space` | Start / Pause Timer |
-| `F` | Toggle Distraction-Free Fullscreen Mode |
-| `Esc` | Exit Fullscreen Mode |
-| `S` | Skip to Next Block |
-| `R` | Reset Current Session |
-| `M` | Mute / Unmute Audio Lab |
+| `⌘K` / `Ctrl+K` | Open Global Command Palette |
+| `Space` | Start / Pause Focus Timer (in Focus Lab) |
+| `F` | Toggle Fullscreen Focus Environment |
+| `Esc` | Exit Fullscreen Focus Environment / Modals |
+| `S` | Skip to Next Focus Block |
+| `R` | Reset Current Focus Session |
+| `M` | Mute / Unmute Procedural Audio |
+| `N` | Next Procedural Audio Track |
 
 ---
 
-## 📜 Philosophy
+## Philosophy
 
-> "Motivation is transient; discipline is algorithmic. Build an environment where distraction is difficult and execution is inevitable."
+> *"Motivation is transient; discipline is algorithmic. Build an environment where distraction is difficult and execution is inevitable."*
 
-Winter Arc is designed around strict minimalism: no gamified badges, no cartoon mascots, no unnecessary social feeds. Pure analytical clarity for relentless academic and personal mastery.
+Winter Arc strips away noisy gamification in favor of crisp analytical clarity, live temporal awareness, and total ownership of your academic and personal execution.
