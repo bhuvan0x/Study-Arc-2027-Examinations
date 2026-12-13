@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { ArrowRight, Check, GraduationCap, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, GraduationCap } from 'lucide-react';
 import { DayType } from '../../types';
 import { StudentClass } from '../../types/academic';
 import { getTodayDateString } from '../../utils/dateUtils';
@@ -12,6 +12,7 @@ import {
 } from '../../data/cbseCurriculum';
 import { getEarliestExamDateForSubjects } from '../../data/cbseDateSheet2027';
 import { AnimatedCheckbox } from '../animate-ui/MotionPrimitives';
+import { StudyArcLogo } from '../common/StudyArcLogo';
 
 export const FirstRunModal: React.FC = () => {
   const { settings, saveSettings, loadPresetForCurrentDate, currentDayType } = useApp();
@@ -116,12 +117,10 @@ export const FirstRunModal: React.FC = () => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto">
       <div className="w-full max-w-2xl bg-[#11131b] border border-white/[0.09] rounded-2xl shadow-2xl p-6 sm:p-8 my-8 text-slate-200">
         <div className="flex items-center gap-3.5 border-b border-white/[0.07] pb-5 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-300 flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5" />
-          </div>
+          <StudyArcLogo size={42} className="shrink-0" />
           <div>
             <h1 className="text-lg sm:text-xl font-semibold text-white tracking-tight">
-              Set Up Your Winter Arc Profile
+              Set Up Your Study Arc Profile
             </h1>
             <p className="text-xs text-slate-400 mt-0.5">
               Choose your CBSE class, subjects, and daily schedule — your exam timer and syllabus will adapt automatically.

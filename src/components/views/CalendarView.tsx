@@ -143,7 +143,7 @@ export const CalendarView: React.FC = () => {
               {monthNames[month]} {year}
             </h1>
             <p className="text-[11px] text-slate-400">
-              WINTER ARC OPERATIONAL CALENDAR // 作戦日程表
+              STUDY ARC OPERATIONAL CALENDAR // 作戦日程表
             </p>
           </div>
         </div>

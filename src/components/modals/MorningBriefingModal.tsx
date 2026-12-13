@@ -58,7 +58,7 @@ export const MorningBriefingModal: React.FC<MorningBriefingModalProps> = ({ isOp
             </div>
             <div>
               <div className="font-bold tracking-widest text-sm text-white">
-                WINTER ARC // MORNING BRIEF
+                STUDY ARC // MORNING BRIEF
               </div>
               <div className="text-[10px] text-violet-400">
                 TACTICAL ORIENTATION // 朝の戦略ブリーフィング

@@ -205,7 +205,7 @@ export const INITIAL_TRAINING_SESSIONS: TrainingSession[] = [
 export const INITIAL_PROJECTS: Project[] = [
   {
     id: 'proj_01',
-    name: 'Winter Arc OS // Core Engine',
+    name: 'Study Arc OS // Core Engine',
     problem:
       'Fragmented productivity applications disperse cognitive focus across cloud trackers, gamified badges, and noisy notifications without mathematical discipline metrics.',
     targetUsers: 'High-discipline academic students, engineers, martial artists, and strategic researchers.',
@@ -258,7 +258,7 @@ export const INITIAL_UNIVERSITY_TRACK: UniversityGoalTrack = {
     {
       id: 'm1',
       milestone: 'Achieve 98th+ percentile in CBSE Class 12 Board & Entrance Foundations',
-      relatedProject: 'Winter Arc OS',
+      relatedProject: 'Study Arc OS',
       dailyAction: '3.5h deliberate revision of Physics & Mathematics chapters',
       completed: false,
     },
@@ -271,7 +271,7 @@ export const INITIAL_UNIVERSITY_TRACK: UniversityGoalTrack = {
     {
       id: 'm3',
       milestone: 'Deploy 2 peer-reviewed open-source AI systems with documented architecture',
-      relatedProject: 'Winter Arc OS // Core Engine',
+      relatedProject: 'Study Arc OS // Core Engine',
       dailyAction: '1 hour architectural implementation in Project Lab',
       completed: false,
     },
@@ -294,7 +294,7 @@ export const INITIAL_CREATOR_ITEMS: CreatorContentItem[] = [
     visualConcept: 'Monochrome dark UI b-roll with subtle violet audio frequency waveforms and cold analytical narration.',
     status: 'SCRIPT',
     publishDate: '2026-10-25',
-    hashtags: ['WinterArc', 'Discipline', 'DeepWork', 'WhiteRoom', 'FocusLab'],
+    hashtags: ['StudyArc', 'Discipline', 'DeepWork', 'WhiteRoom', 'FocusLab'],
     description: 'Detailed analysis of local-first personal execution systems without cloud surveillance.',
     lessons: 'Keep intro hook under 8 seconds. Lead with the mathematical breakdown formula.',
     createdAt: new Date().toISOString(),
@@ -342,7 +342,7 @@ export const INITIAL_KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     id: 'know_02',
     title: 'IndexedDB Zero-Cloud Sovereignty Principle',
     category: 'CODING',
-    source: 'Project Lab // Winter Arc OS Architecture',
+    source: 'Project Lab // Study Arc OS Architecture',
     dateLearned: getTodayDateString(),
     whatILearned:
       'Local-first applications store all ground truth in local IndexedDB object stores first, guaranteeing offline execution and private autonomy.',

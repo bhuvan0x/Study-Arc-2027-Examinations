@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { StudyArcLogo } from '../common/StudyArcLogo';
 import {
   X,
   Sparkles,
@@ -41,9 +42,7 @@ export const FeatureCompendiumModal: React.FC<FeatureCompendiumModalProps> = ({
         {/* Modal Top Header */}
         <div className="p-4 sm:p-6 border-b border-slate-800 flex items-center justify-between gap-4 bg-slate-950/60">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-violet-950/80 border border-violet-500/50 flex items-center justify-center text-violet-300">
-              <Cpu className="w-4 h-4" />
-            </div>
+            <StudyArcLogo size={34} className="shrink-0" />
             <div>
               <div className="text-sm font-bold tracking-wider text-white flex items-center gap-2">
                 <span>SYSTEM SPECIFICATION & ARCHITECTURE</span>
@@ -52,7 +51,7 @@ export const FeatureCompendiumModal: React.FC<FeatureCompendiumModalProps> = ({
                 </span>
               </div>
               <div className="text-[11px] text-slate-400">
-                Winter Arc Operational Capabilities & Integrated Systems
+                Study Arc Operational Capabilities & Integrated Systems
               </div>
             </div>
           </div>
@@ -124,14 +123,14 @@ export const FeatureCompendiumModal: React.FC<FeatureCompendiumModalProps> = ({
               <div className="rounded-xl border border-slate-800 overflow-hidden relative group">
                 <img
                   src="/src/assets/images/winter_arc_overview_1791395861665.jpg"
-                  alt="Winter Arc System Overview"
+                  alt="Study Arc System Overview"
                   referrerPolicy="no-referrer"
                   className="w-full h-auto max-h-[380px] object-cover object-top"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#090b14] via-transparent to-transparent pointer-events-none" />
                 <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs">
                   <span className="font-bold text-white drop-shadow">
-                    WINTER ARC // TACTICAL COMMAND DASHBOARD & DISCIPLINE DIAL
+                    STUDY ARC // TACTICAL COMMAND DASHBOARD & DISCIPLINE DIAL
                   </span>
                   <span className="px-2 py-0.5 rounded bg-black/80 border border-slate-700 text-slate-300 text-[10px]">
                     LIVE SYSTEM PREVIEW
@@ -287,7 +286,7 @@ export const FeatureCompendiumModal: React.FC<FeatureCompendiumModalProps> = ({
                   <span>DATA SOVEREIGNTY & ZERO-SURVEILLANCE GUARANTEE</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Winter Arc operates under strict sovereign software principles:
+                  Study Arc operates under strict sovereign software principles:
                 </p>
                 <ul className="text-xs text-slate-300 space-y-2 list-disc list-inside">
                   <li><strong>IndexedDB Persistence:</strong> Stored locally in your browser storage sandbox.</li>

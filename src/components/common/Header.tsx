@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatDisplayDate } from '../../utils/dateUtils';
+import { StudyArcLogo } from './StudyArcLogo';
 import {
   Search,
   Plus,
@@ -71,11 +72,13 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => setActiveView('dashboard')}
             className="flex items-center gap-2.5 group text-left shrink-0"
           >
-            <span className="w-6 h-6 rounded-md bg-gradient-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center text-xs font-semibold shadow-sm shadow-violet-500/20">
-              W
-            </span>
+            <StudyArcLogo
+              size={28}
+              monochrome={whiteRoomMode}
+              className="shrink-0 transition-transform duration-200 group-hover:scale-105"
+            />
             <span className="text-sm font-semibold tracking-tight text-slate-100 group-hover:text-white transition-colors">
-              Winter Arc
+              Study Arc
             </span>
           </button>
 

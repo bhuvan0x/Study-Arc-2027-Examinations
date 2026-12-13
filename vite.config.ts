@@ -11,11 +11,11 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
+        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg', 'study-arc-logo.svg'],
         manifest: {
           id: '/',
-          name: 'Winter Arc // Discipline System',
-          short_name: 'Winter Arc',
+          name: 'Study Arc — Discipline & CBSE Command Center',
+          short_name: 'Study Arc',
           description: 'A tactical, local-first day planner and personal operating system for academic and physical discipline.',
           theme_color: '#090a10',
           background_color: '#090a10',

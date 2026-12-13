@@ -1,4 +1,8 @@
-# WINTER ARC — Discipline OS, CBSE 2027 Command Center & Focus Lab
+<p align="left">
+  <img src="./public/study-arc-logo.svg" alt="Study Arc Logo" width="64" height="64" />
+</p>
+
+# STUDY ARC — Discipline OS, CBSE 2027 Command Center & Focus Lab
 
 > *"Do not measure motivation. Measure execution."*
 
@@ -8,8 +12,8 @@ A local-first tactical personal operating system, **CBSE 2026–27 Academic Mast
 
 ## Interface Preview & Features
 
-![Winter Arc Discipline System Overview](./src/assets/images/winter_arc_overview_1791395861665.jpg)
-*Figure 1: Winter Arc Command Center — Daily Routine Timeline, Official CBSE 2027 Exam Countdown, Circadian Guidance, and Mathematical Discipline Score.*
+![Study Arc Discipline System Overview](./src/assets/images/winter_arc_overview_1791395861665.jpg)
+*Figure 1: Study Arc Command Center — Daily Routine Timeline, Official CBSE 2027 Exam Countdown, Circadian Guidance, and Mathematical Discipline Score.*
 
 ---
 
@@ -124,4 +128,4 @@ A local-first tactical personal operating system, **CBSE 2026–27 Academic Mast
 
 > *"Motivation is transient; discipline is algorithmic. Build an environment where distraction is difficult and execution is inevitable."*
 
-Winter Arc strips away noisy gamification in favor of crisp analytical clarity, live temporal awareness, and total ownership of your academic and personal execution.
+Study Arc strips away noisy gamification in favor of crisp analytical clarity, live temporal awareness, and total ownership of your academic and personal execution.

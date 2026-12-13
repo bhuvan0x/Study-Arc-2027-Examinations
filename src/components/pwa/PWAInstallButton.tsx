@@ -17,7 +17,7 @@ export const PWAInstallButton: React.FC = () => {
       <button
         onClick={install}
         className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-medium rounded border border-violet-500/40 bg-violet-950/30 text-violet-200 hover:bg-violet-900/50 hover:border-violet-400 transition-colors shadow-sm"
-        title="Install Winter Arc System as offline PWA"
+        title="Install Study Arc System as offline PWA"
       >
         <Download className="w-3.5 h-3.5 text-violet-400" />
         <span>INSTALL OS</span>
@@ -51,7 +51,7 @@ export const PWAInstallButton: React.FC = () => {
                 </button>
               </div>
               <div className="mt-4 space-y-3 text-xs text-slate-300">
-                <p>To run Winter Arc completely offline as a native application:</p>
+                <p>To run Study Arc completely offline as a native application:</p>
                 <div className="p-3 bg-slate-950 rounded border border-slate-800 space-y-2">
                   <p>1. Tap Safari's <strong>Share</strong> button (bottom toolbar).</p>
                   <p>2. Scroll down and tap <strong>Add to Home Screen</strong>.</p>

@@ -242,7 +242,7 @@ export const SettingsView: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `winter-arc-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `study-arc-backup-${new Date().toISOString().split('T')[0]}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -477,7 +477,7 @@ export const SettingsView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs text-slate-400 mb-1.5">Winter Arc Start Date</label>
+                <label className="block text-xs text-slate-400 mb-1.5">Study Arc Start Date</label>
                 <input
                   type="date"
                   value={winterArcStartDate}

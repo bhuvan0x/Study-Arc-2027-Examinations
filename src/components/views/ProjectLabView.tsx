@@ -433,7 +433,7 @@ export const ProjectLabView: React.FC = () => {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Winter Arc OS"
+                    placeholder="e.g. Study Arc OS"
                     value={pName}
                     onChange={(e) => setPName(e.target.value)}
                     className="w-full px-3 h-9 rounded-lg bg-[#090a0f] border border-white/[0.08] text-white outline-none focus:border-sky-500/60"

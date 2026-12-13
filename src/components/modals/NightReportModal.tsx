@@ -58,7 +58,7 @@ export const NightReportModal: React.FC<NightReportModalProps> = ({
             </div>
             <div>
               <div className="font-bold tracking-widest text-sm text-white">
-                WINTER ARC // DAILY REPORT
+                STUDY ARC // DAILY REPORT
               </div>
               <div className="text-[10px] text-violet-400">
                 NIGHT RECONNAISSANCE & DEBRIEF // 夜間総括

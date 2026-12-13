@@ -42,7 +42,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
         <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
           <div className="flex items-center gap-2">
             <Command className="w-4 h-4 text-violet-400" />
-            <span className="font-bold tracking-wider text-white">WINTER ARC OS // KEYBOARD PROTOCOLS</span>
+            <span className="font-bold tracking-wider text-white">STUDY ARC OS // KEYBOARD PROTOCOLS</span>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-white transition">
             <X className="w-4 h-4" />

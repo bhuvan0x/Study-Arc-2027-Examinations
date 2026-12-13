@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
+import { StudyArcLogo } from '../common/StudyArcLogo';
 import {
   Search,
   LayoutDashboard,
@@ -276,7 +277,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                 <span>↵ Open</span>
                 <span>ESC Close</span>
               </div>
-              <span>Winter Arc</span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-slate-400">
+                <StudyArcLogo size={15} />
+                Study Arc
+              </span>
             </div>
           </motion.div>
         </motion.div>
