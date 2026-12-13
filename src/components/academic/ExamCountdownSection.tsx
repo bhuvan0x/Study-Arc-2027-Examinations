@@ -21,6 +21,8 @@ import {
   ArrowRight,
   GraduationCap,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 interface ExamCountdownSectionProps {
@@ -53,6 +55,10 @@ export const ExamCountdownSection: React.FC<ExamCountdownSectionProps> = ({
       return 'MY_SUBJECTS';
     }
   });
+
+  // Mobile/Tablet progressive disclosure states to keep screens calm & uncluttered
+  const [showAllMobilePapers, setShowAllMobilePapers] = useState(false);
+  const [showMobileStrategy, setShowMobileStrategy] = useState(false);
 
   const handleStreamChange = (next: CBSEStream) => {
     setStream(next);
@@ -125,32 +131,30 @@ export const ExamCountdownSection: React.FC<ExamCountdownSectionProps> = ({
     }
     if (paper.gapPressure === 'CRUNCH') {
       return {
-        text: `${paper.fullPrepGapDays}d prep gap · Crunch`,
+        text: `${paper.fullPrepGapDays}d gap · Crunch`,
         color: 'text-rose-400',
       };
     }
     if (paper.gapPressure === 'GENEROUS') {
       return {
-        text: `${paper.fullPrepGapDays}d prep gap · Buffer`,
+        text: `${paper.fullPrepGapDays}d gap · Buffer`,
         color: 'text-emerald-400',
       };
     }
     return {
-      text: `${paper.fullPrepGapDays}d prep gap`,
+      text: `${paper.fullPrepGapDays}d gap`,
       color: 'text-slate-400',
     };
   };
 
   return (
-    <SpotlightSurface whiteRoomMode={whiteRoomMode} className="p-5 sm:p-6">
+    <SpotlightSurface whiteRoomMode={whiteRoomMode} className="p-4 sm:p-5 lg:p-6">
       {/* Header Row */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <GraduationCap className="w-4 h-4 text-violet-400 shrink-0" />
-            <span className="font-medium text-violet-300">
-              Official CBSE 2027 Date Sheet
-            </span>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3.5 sm:pb-4 border-b border-white/[0.06]">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-slate-400 flex-wrap">
+            <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-violet-400 shrink-0" />
+            <span className="font-medium text-violet-300">CBSE 2027 Date Sheet</span>
             <span className="text-slate-600">·</span>
             <span>Class {isClass12Or11 ? '12' : '10'}</span>
             <span className="hidden sm:inline text-slate-600">·</span>
@@ -160,7 +164,7 @@ export const ExamCountdownSection: React.FC<ExamCountdownSectionProps> = ({
                 : CBSE_2027_DATESHEET_META.class10Window}
             </span>
           </div>
-          <h2 className="text-base sm:text-lg font-semibold text-white mt-1">
+          <h2 className="text-base sm:text-lg font-semibold text-white mt-1 truncate">
             {focusedPaper
               ? `Countdown to ${focusedPaper.subject}`
               : 'Board Examination Countdown'}
@@ -187,64 +191,111 @@ export const ExamCountdownSection: React.FC<ExamCountdownSectionProps> = ({
             />
           )}
 
-          <button
-            onClick={() => setActiveView('settings')}
-            className="text-xs font-medium text-slate-400 hover:text-white transition-colors px-2 py-1"
-          >
-            Edit subjects
-          </button>
-
-          {variant === 'dashboard' && (
+          <div className="flex items-center gap-2 ml-auto sm:ml-0">
             <button
-              onClick={() => setActiveView('academics')}
-              className="text-xs font-medium text-violet-400 hover:text-violet-300 flex items-center gap-1 ml-1 transition-colors shrink-0"
+              onClick={() => setActiveView('settings')}
+              className="text-xs font-medium text-slate-400 hover:text-white transition-colors px-2 py-1"
             >
-              Full analysis
-              <ArrowRight className="w-3.5 h-3.5" />
+              Edit subjects
             </button>
-          )}
+
+            {variant === 'dashboard' && (
+              <button
+                onClick={() => setActiveView('academics')}
+                className="text-xs font-medium text-violet-400 hover:text-violet-300 flex items-center gap-1 transition-colors shrink-0"
+              >
+                Full analysis
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Live Day Timer + Strategic Gap Summary */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 py-5 border-b border-white/[0.06] items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 py-4 sm:py-5 border-b border-white/[0.06] items-center">
         {/* Live 4-Unit Countdown Timer */}
         <div className="lg:col-span-7">
-          <div className="flex items-center gap-2 text-xs text-slate-500 mb-3 font-mono tabular-nums">
-            <Clock className="w-3.5 h-3.5 text-violet-400" />
-            <span>
+          <div className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-500 mb-2.5 sm:mb-3 font-mono tabular-nums truncate">
+            <Clock className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+            <span className="truncate">
               {focusedPaper
-                ? `${formatDisplayDate(focusedPaper.date)}, 2027 · ${focusedPaper.timing} · Code ${focusedPaper.code}`
+                ? `${formatDisplayDate(focusedPaper.date)}, 2027 · ${focusedPaper.timing} · ${focusedPaper.code}`
                 : `${formatDisplayDate(targetDate)} · 10:30 AM IST`}
             </span>
           </div>
 
-          <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
             {[
               { label: 'Days', value: timer.days, pad: false, accent: 'text-white' },
               { label: 'Hours', value: timer.hours, pad: true, accent: 'text-slate-100' },
-              { label: 'Minutes', value: timer.minutes, pad: true, accent: 'text-slate-200' },
-              { label: 'Seconds', value: timer.seconds, pad: true, accent: 'text-violet-300' },
+              { label: 'Mins', value: timer.minutes, pad: true, accent: 'text-slate-200' },
+              { label: 'Secs', value: timer.seconds, pad: true, accent: 'text-violet-300' },
             ].map((unit) => (
               <div
                 key={unit.label}
-                className={`rounded-xl border px-3 py-3 sm:py-4 text-center ${
+                className={`rounded-xl border px-1.5 sm:px-3 py-2.5 sm:py-4 text-center ${
                   whiteRoomMode
                     ? 'bg-black border-neutral-800'
                     : 'bg-[#090a0f]/80 border-white/[0.07]'
                 }`}
               >
-                <div className={`text-2xl sm:text-4xl font-semibold tracking-tight ${unit.accent}`}>
+                <div
+                  className={`text-xl sm:text-3xl lg:text-4xl font-semibold tracking-tight ${unit.accent}`}
+                >
                   <SlidingNumber number={unit.value} padStart={unit.pad} />
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">{unit.label}</div>
+                <div className="text-[10px] sm:text-[11px] text-slate-500 mt-1">{unit.label}</div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Automated Date Sheet Intelligence Summary */}
-        <div className="lg:col-span-5 space-y-3">
+        {/* Mobile/Tablet Collapsible Strategy Summary (< lg) */}
+        <div className="lg:hidden">
+          <button
+            type="button"
+            onClick={() => setShowMobileStrategy((prev) => !prev)}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-left"
+          >
+            <div className="flex items-center gap-2 min-w-0 text-xs">
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              <span className="text-slate-300 truncate">
+                {analysis.crunchPapers.length > 0
+                  ? `Crunch gap: ${analysis.crunchPapers[0].subject} (${analysis.crunchPapers[0].fullPrepGapDays}d)`
+                  : `Prep strategy & ${analysis.papers.length} papers overview`}
+              </span>
+            </div>
+            {showMobileStrategy ? (
+              <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+            )}
+          </button>
+
+          {showMobileStrategy && (
+            <div className="mt-2.5 px-3 py-3 rounded-xl bg-white/[0.02] border border-white/[0.05] space-y-2.5 text-xs">
+              {focusedPaper && (
+                <p className="text-slate-300 leading-relaxed">{focusedPaper.strategicNote}</p>
+              )}
+              {analysis.crunchPapers.length > 0 && (
+                <p className="text-slate-400 leading-relaxed pt-2 border-t border-white/[0.06]">
+                  <span className="text-rose-300 font-medium">Tightest gaps:</span>{' '}
+                  {analysis.crunchPapers
+                    .map((p) => `${p.subject} (${p.fullPrepGapDays}d)`)
+                    .join(', ')}
+                </p>
+              )}
+              <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-slate-500 font-mono">
+                <span>{analysis.papers.length} papers · {analysis.examSpanDays}d span</span>
+                <span>{academicMetrics.syllabusCompletionPercent}% ready</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Full Date Sheet Intelligence Summary (lg+) */}
+        <div className="hidden lg:block lg:col-span-5 space-y-3">
           {focusedPaper && (
             <div className="space-y-1.5">
               <div className="text-xs font-medium text-slate-200">
@@ -264,7 +315,7 @@ export const ExamCountdownSection: React.FC<ExamCountdownSectionProps> = ({
                 {analysis.crunchPapers
                   .map((p) => `${p.subject} (${p.fullPrepGapDays}d)`)
                   .join(', ')}{' '}
-                — complete syllabus & mocks before exams start.
+                — complete syllabus &amp; mocks before exams start.
               </div>
             </div>
           )}
@@ -277,70 +328,70 @@ export const ExamCountdownSection: React.FC<ExamCountdownSectionProps> = ({
       </div>
 
       {/* Subject-by-Subject Official Schedule */}
-      <div className="pt-4">
-        <div className="flex items-center justify-between mb-2.5">
-          <span className="text-xs font-medium text-slate-400">
+      <div className="pt-3.5 sm:pt-4">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <span className="text-xs font-medium text-slate-400 truncate">
             {variant === 'dashboard'
-              ? 'Upcoming exam schedule (click any subject to target timer)'
-              : 'Complete official 2027 schedule & gap analysis'}
+              ? 'Tap any subject to target timer'
+              : 'Official 2027 schedule & gap analysis'}
           </span>
-          <span className="text-[11px] text-slate-500 font-mono">
+          <span className="hidden sm:inline text-[11px] text-slate-500 font-mono shrink-0">
             Released Nov 6, 2026
           </span>
         </div>
 
         <div className={`rounded-xl border divide-y divide-white/[0.05] overflow-hidden ${surfaceClass}`}>
-          {displayedPapers.map((paper) => {
+          {displayedPapers.map((paper, idx) => {
             const isSelected = focusedPaper?.id === paper.id;
             const gap = getGapMeta(paper);
             const prog = paper.subjectId ? subjectProgressById.get(paper.subjectId) : undefined;
+            const hideOnMobileCompact = !showAllMobilePapers && idx >= 2;
 
             return (
               <div
                 key={paper.id}
                 onClick={() => setSelectedPaperId(paper.id)}
-                className={`px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+                className={`${
+                  hideOnMobileCompact ? 'hidden md:flex' : 'flex'
+                } px-3.5 sm:px-4 py-3 flex-row items-center justify-between gap-2.5 cursor-pointer transition-colors min-h-[58px] ${
                   isSelected ? 'bg-violet-500/[0.08]' : 'hover:bg-white/[0.025]'
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <span
-                      className={`text-sm font-medium ${
+                      className={`text-sm font-medium truncate ${
                         paper.isPast ? 'line-through text-slate-500' : 'text-slate-100'
                       }`}
                     >
                       {paper.subject}
                     </span>
-                    <span className="text-xs font-mono text-slate-500">
+                    <span className="text-[11px] font-mono text-slate-500">
                       · {paper.code}
                     </span>
                     {isSelected && (
                       <span className="text-[11px] text-violet-400 font-medium">
-                        · Active timer
+                        · Active
                       </span>
                     )}
                   </div>
 
-                  <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono tabular-nums">
+                  <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono tabular-nums">
                     <span className="inline-flex items-center gap-1 text-slate-300">
                       <Calendar className="w-3 h-3 text-slate-500" />
-                      {formatDisplayDate(paper.date)}, 2027
+                      {formatDisplayDate(paper.date)}
                     </span>
                     <span>·</span>
                     <span className={gap.color}>{gap.text}</span>
                     {prog && (
-                      <>
-                        <span>·</span>
-                        <span className="text-slate-400">
-                          {prog.percent}% ready ({prog.remainingHours}h left)
-                        </span>
-                      </>
+                      <span className="hidden sm:inline text-slate-400">
+                        · {prog.percent}% ready ({prog.remainingHours}h left)
+                      </span>
                     )}
                   </div>
 
                   {variant === 'academics' && (
-                    <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                    <p className="hidden sm:block text-xs text-slate-400 mt-1.5 leading-relaxed">
                       {paper.strategicNote}
                     </p>
                   )}
@@ -356,18 +407,20 @@ export const ExamCountdownSection: React.FC<ExamCountdownSectionProps> = ({
                   )}
                 </div>
 
-                <div className="flex items-center gap-3 self-end sm:self-center shrink-0">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                   {paper.isPast ? (
                     <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      Completed
+                      <span className="hidden sm:inline">Done</span>
                     </span>
                   ) : (
                     <div className="text-right">
-                      <div className="text-sm font-mono tabular-nums font-semibold text-white">
+                      <div className="text-xs sm:text-sm font-mono tabular-nums font-semibold text-white whitespace-nowrap">
                         {paper.isToday ? 'Today' : `${paper.daysLeft}d left`}
                       </div>
-                      <div className="text-[10px] font-mono text-slate-500">10:30 AM IST</div>
+                      <div className="hidden sm:block text-[10px] font-mono text-slate-500">
+                        10:30 AM IST
+                      </div>
                     </div>
                   )}
 
@@ -377,7 +430,7 @@ export const ExamCountdownSection: React.FC<ExamCountdownSectionProps> = ({
                         e.stopPropagation();
                         onSelectSubject(paper.subjectId!);
                       }}
-                      className="px-2.5 h-7 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] text-[11px] font-medium text-slate-300 hover:text-white transition-colors"
+                      className="px-2.5 h-8 sm:h-7 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] text-[11px] font-medium text-slate-300 hover:text-white transition-colors"
                     >
                       Chapters
                     </button>
@@ -387,6 +440,27 @@ export const ExamCountdownSection: React.FC<ExamCountdownSectionProps> = ({
             );
           })}
         </div>
+
+        {/* Mobile Show All / Show Fewer Papers Toggle */}
+        {displayedPapers.length > 2 && (
+          <button
+            type="button"
+            onClick={() => setShowAllMobilePapers((prev) => !prev)}
+            className="md:hidden mt-2.5 w-full h-10 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-xs font-medium text-slate-300 flex items-center justify-center gap-1.5 transition-colors"
+          >
+            {showAllMobilePapers ? (
+              <>
+                <span>Show fewer papers</span>
+                <ChevronUp className="w-3.5 h-3.5" />
+              </>
+            ) : (
+              <>
+                <span>Show all {displayedPapers.length} scheduled papers</span>
+                <ChevronDown className="w-3.5 h-3.5" />
+              </>
+            )}
+          </button>
+        )}
       </div>
     </SpotlightSurface>
   );

@@ -63,16 +63,19 @@ export const CircularTimerRing: React.FC<CircularTimerRingProps> = ({
       : '#64748b';
 
   return (
-    <div className="relative flex flex-col items-center justify-center my-4 select-none">
+    <div className="relative flex flex-col items-center justify-center my-2 sm:my-4 select-none">
       {/* Outer ambient glow effect */}
       {!whiteRoomMode && timerStatus === 'RUNNING' && (
         <div
-          className="absolute w-72 h-72 rounded-full pointer-events-none blur-3xl opacity-25"
+          className="absolute w-52 h-52 sm:w-72 sm:h-72 rounded-full pointer-events-none blur-3xl opacity-25"
           style={{ backgroundColor: activeColor }}
         />
       )}
 
-      <svg width={size} height={size} className="transform -rotate-90">
+      <svg
+        viewBox={`0 0 ${size} ${size}`}
+        className="w-[228px] h-[228px] sm:w-[276px] sm:h-[276px] md:w-[300px] md:h-[300px] transform -rotate-90"
+      >
         <defs>
           <linearGradient id="focusGradient" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#a78bfa" />
@@ -148,9 +151,9 @@ export const CircularTimerRing: React.FC<CircularTimerRingProps> = ({
       </svg>
 
       {/* Centerpiece Content Overlay */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4 sm:p-6 pointer-events-none">
         {/* Cycle & Status */}
-        <div className="flex items-center gap-2 mb-1">
+        <div className="flex items-center gap-1.5 sm:gap-2 mb-1">
           <span
             className="w-2 h-2 rounded-full transition-colors"
             style={{ backgroundColor: statusColor }}
@@ -163,7 +166,7 @@ export const CircularTimerRing: React.FC<CircularTimerRingProps> = ({
         {/* Dominant Live Rolling Digital Time */}
         <div
           className={`font-mono font-bold tracking-tight transition-colors flex items-center justify-center tabular-nums ${
-            hours > 0 ? 'text-4xl sm:text-5xl' : 'text-5xl sm:text-6xl'
+            hours > 0 ? 'text-3xl sm:text-5xl' : 'text-4xl sm:text-5xl md:text-6xl'
           } ${isFocusBlock ? 'text-white' : 'text-emerald-300'}`}
         >
           {hours > 0 && (
@@ -178,13 +181,13 @@ export const CircularTimerRing: React.FC<CircularTimerRingProps> = ({
         </div>
 
         {/* Block descriptor */}
-        <div className="mt-1.5 text-[11px] font-medium tracking-wider uppercase text-slate-300">
+        <div className="mt-1 text-[10px] sm:text-[11px] font-medium tracking-wider uppercase text-slate-300">
           {currentBlock?.label || (isFocusBlock ? 'Deep Work' : 'Recovery')}
         </div>
 
         {/* Live Percentage Readout */}
-        <div className="mt-2 font-mono text-[11px] text-slate-400 flex items-center gap-1 tabular-nums">
-          <SlidingNumber number={progressPercent} />% complete · {currentBlock?.durationMinutes}m
+        <div className="mt-1.5 font-mono text-[10px] sm:text-[11px] text-slate-400 flex items-center gap-1 tabular-nums">
+          <SlidingNumber number={progressPercent} />% · {currentBlock?.durationMinutes}m
         </div>
       </div>
     </div>

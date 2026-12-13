@@ -1,131 +1,215 @@
-<p align="left">
-  <img src="./public/study-arc-logo.svg" alt="Study Arc Logo" width="64" height="64" />
+<div align="center">
+
+<img src="./public/study-arc-logo.svg" alt="Study Arc Logo" width="88" height="88" />
+
+# Study Arc
+
+### Your All-in-One CBSE 2027 Study Hub, Focus Timer & Daily Discipline App
+
+<p>
+  <a href="#-whats-inside"><img src="https://img.shields.io/badge/CBSE_2027-Official_Date_Sheet-6366F1?style=for-the-badge&logo=bookstack&logoColor=white" alt="CBSE 2027 Official Date Sheet" /></a>
+  <a href="#-focus-lab--lofi-radio"><img src="https://img.shields.io/badge/Lofi_Girl-24%2F7_Live_Radio-8B5CF6?style=for-the-badge&logo=youtube&logoColor=white" alt="Lofi Girl 24/7 Live Radio" /></a>
+  <a href="#-your-data-your-rules"><img src="https://img.shields.io/badge/Privacy-100%25_Offline_%26_Local-06B6D4?style=for-the-badge&logo=shield&logoColor=white" alt="100% Offline and Private" /></a>
 </p>
 
-# STUDY ARC — Discipline OS, CBSE 2027 Command Center & Focus Lab
-
-> *"Do not measure motivation. Measure execution."*
-
-A local-first tactical personal operating system, **CBSE 2026–27 Academic Mastery Command Center**, and deep-work **Focus Lab** featuring an obsidian **Animate UI** interface (`Plus Jakarta Sans` + `JetBrains Mono` live tabular numerals), official **CBSE 2027 Board Exam Date Sheet Countdown & Gap Analyzer**, persistent **Lofi Girl YouTube Live Study Radio**, procedural Web Audio soundscapes, Obsidian-style knowledge graph, and complete offline IndexedDB storage.
-
----
-
-## Interface Preview & Features
-
-![Study Arc Discipline System Overview](./src/assets/images/winter_arc_overview_1791395861665.jpg)
-*Figure 1: Study Arc Command Center — Daily Routine Timeline, Official CBSE 2027 Exam Countdown, Circadian Guidance, and Mathematical Discipline Score.*
+<p>
+  <img src="https://img.shields.io/badge/React_19-11131B?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-11131B?style=flat-square&logo=typescript&logoColor=3178C6" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS_v4-11131B?style=flat-square&logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Vite_6-11131B?style=flat-square&logo=vite&logoColor=646CFF" alt="Vite" />
+  <img src="https://img.shields.io/badge/PWA_Ready-11131B?style=flat-square&logo=pwa&logoColor=A78BFA" alt="PWA Ready" />
+</p>
 
 ---
 
-![Focus Lab & Procedural Audio System](./src/assets/images/focus_lab_system_1791395872495.jpg)
-*Figure 2: Focus Lab — Live Rolling Pomodoro Engine, Lofi Girl YouTube Live Radio, Procedural Web Audio Soundscapes, and Real-Time Frequency Visualizer.*
+🌐 **Read in your language:** &nbsp; **English** &nbsp;·&nbsp; [हिंदी (Hindi)](./README.hi.md) &nbsp;·&nbsp; [Hinglish](./README.hinglish.md)
+
+<p>
+  <a href="#-see-it-in-action">Previews</a> •
+  <a href="#-whats-inside">Features</a> •
+  <a href="#-cbse-2027-exam-countdown--streams">CBSE 2027</a> •
+  <a href="#-focus-lab--lofi-radio">Focus Lab</a> •
+  <a href="#-quick-start">Quick Start</a> •
+  <a href="#️-keyboard-shortcuts">Shortcuts</a>
+</p>
+
+</div>
 
 ---
 
-## Core Capabilities & Architecture
+## 💡 What is Study Arc?
 
-### 1. Local-First Privacy & Instant Log Out Wipe
-- **100% Local Persistence**: Every record—tasks, day plans, CBSE syllabus progress, focus sessions, pause analytics, training logs, strategy cases, knowledge cards, and audio library—lives locally in **IndexedDB** (schema v4, 24 object stores).
-- **Zero Telemetry & Zero Cloud Lock-In**: No external trackers or forced cloud accounts.
-- **Portable JSON Backup & Restore**: 1-click full workspace export and import from Settings.
-- **Log Out & Erase All Data**: Dedicated Settings action with inline 2-step confirmation that permanently wipes every IndexedDB store, `localStorage`, and `sessionStorage`, returning cleanly to fresh profile initialization.
+Most study apps try to distract you with fake points, popups, and clutter. **Study Arc** does the opposite.
 
----
+It brings your **CBSE 2027 exam countdown**, **NCERT syllabus tracker**, **daily timetable**, **Pomodoro focus timer**, and **Lofi Girl live study radio** together in one sleek, distraction-free dark workspace—saved **100% privately on your own device** with zero sign-up required.
 
-### 2. Official CBSE 2027 Board Exam Countdown & Gap Analyzer
-- **Verified Official 2027 Date Sheet (Released Nov 6, 2026)**: Preloaded with verified Class 12 (`Feb 16 – Apr 9, 2027`) and Class 10 (`Feb 16 – Mar 9, 2027`) exam schedules anchored to **10:30 AM – 1:30 PM IST**.
-- **Live Animated Countdown (`Days · Hours · Minutes · Seconds`)**: Real-time ticking Animate UI `SlidingNumber` display on both the Command Center and Academics views. Click any subject paper to target the live countdown timer directly to that exam.
-- **Automated Prep-Gap Crunch Analysis**: Calculates exact full preparation days between consecutive papers, flags crunch windows (such as 1 day between Physics & Physical Education, or 3 days between English & Mathematics), and displays chapter readiness inline.
-- **Synced to Your Selected Subjects**: Defaults to the **My Subjects** view filtered automatically by your active subjects in Settings, with instant stream switches (`PCM`, `PCB`, `Commerce`, `All`).
+> *"Don't measure motivation. Measure execution."*
 
 ---
 
-### 3. Customizable CBSE Subject Profile (Physical Education Default)
-- **Class 9–12 NCERT Rationalized Curriculum**:
-  - **Default Class 12 Track**: Physics (`PHY-042`), Chemistry (`CHE-043`), Mathematics (`MAT-041`), English Core (`ENG-301`), and **Physical Education (`PE-048`, all 10 NCERT units)** replacing Computer Science as the default 5th subject.
-  - **Full Selectable Electives**: Toggle **Computer Science (`CS-083`)**, **Biology (`BIO-044`)**, **Accountancy (`ACC-055`)**, **Economics (`ECO-030`)**, and **Business Studies (`BST-054`)** (plus all 5 Class 10 core subjects) anytime in **Settings** or during onboarding.
-- **1-Click Stream Presets**: Instantly switch between *PCM + Physical Education*, *PCM + Computer Science*, *PCB + Physical Education*, or *Commerce + Physical Education*, or customize any combination.
-- **Full System Sync**: Updating your subjects in Settings automatically recalculates syllabus completion %, remaining workload hours, weak chapter alerts, daily planner study rotation, and your earliest official 2027 exam countdown date.
+## 📸 See It In Action
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./src/assets/images/winter_arc_overview_1791395861665.jpg" alt="Study Arc Command Center" width="100%" />
+      <br />
+      <sub><b>🧭 Command Center</b> — Daily timeline, live CBSE 2027 countdown, energy guidance & discipline score</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./src/assets/images/focus_lab_system_1791395872495.jpg" alt="Study Arc Focus Lab & Audio System" width="100%" />
+      <br />
+      <sub><b>🎧 Focus Lab</b> — Live rolling Pomodoro timer, Lofi Girl 24/7 radio & offline focus soundscapes</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-### 4. Focus Lab — Live Numbering Pomodoro, Lofi Girl Live Radio & Audio Lab
-- **YouTube Lofi Girl 24/7 Live Study Radio**: Embedded live stream (`youtube.com/watch?v=rFZHOHl-L8A`) directly inside Focus Lab with **Tune In Live / Stop**, **Show Video / Audio-Only** collapse (keeps streaming continuously across Focus Lab tabs without interruption), and auto-pause conflict prevention with procedural soundscapes.
-- **Live Numbering Telemetry (`01 – 04`)**:
-  - Spring-animated `SlidingNumber` live rolling digits for **Stream Time (`HH:MM:SS`)**, **Live 24-Hour Clock (`HH:MM:SS`)**, **Active Focus Cycle**, **Days to Exam**, **Circular Pomodoro Countdown**, **Completion %**, and zero-padded numbered track catalogs (`01`, `02`, `03`...).
-- **Universal Pomodoro Presets & Custom Builder**: `UNIVERSAL FOCUS` (50/10 × 3), `CLASSIC` (25/5), `EXTENDED` (50/10), `DEEP WORK` (90/15), and multi-block custom sequences with throttling-proof timestamp accuracy.
-- **Procedural Web Audio Soundscapes**: Offline CC0 Web Audio API synthesizers (40 Hz Gamma Binaural Beats, Low-Frequency Focus Drone, Rain, Forest Wind, Ocean Surge, Brown/Pink/White Noise) plus local `.mp3`/`.wav`/`.flac` IndexedDB audio importer and real-time frequency visualizer.
-- **Fullscreen White Room Environment**: Distraction-free HUD (`F` to enter, `Esc` to exit) with pause reason logging and session debriefing.
+## ✨ What's Inside
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>📅 Official CBSE 2027 Countdown</h3>
+      <ul>
+        <li>Preloaded with the official <b>Class 12</b> (Feb 16 – Apr 9, 2027) & <b>Class 10</b> (Feb 16 – Mar 9, 2027) board exam dates.</li>
+        <li>Live ticking <b>Days · Hours · Minutes · Seconds</b> clock — click any paper to count down to that exact exam.</li>
+        <li><b>Gap Analyzer</b> highlights tight gaps between papers (like 1 day between Physics & PE) so you plan ahead.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>📚 Custom CBSE Subject Profile</h3>
+      <ul>
+        <li>Full <b>Class 9–12 NCERT chapters</b> built in, with <b>Physical Education (048)</b> set as the default 5th subject.</li>
+        <li>Switch streams in 1 click or mix and match any electives anytime in <b>Settings</b>.</li>
+        <li>Everything updates automatically — your syllabus %, weak chapters, daily planner, and exam countdown stay in sync.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🎧 Focus Lab + Lofi Girl Radio</h3>
+      <ul>
+        <li><b>24/7 Lofi Girl YouTube Live</b> built right in — listen with video or collapse to Audio-Only while switching tabs.</li>
+        <li>Smooth animated <b>live rolling numbers</b> for your Pomodoro clock, live 24h time, stream timer, and focus cycles.</li>
+        <li><b>Offline Focus Sounds</b> (rain, ocean, forest wind, 40 Hz binaural beats) + import your own MP3/WAV tracks.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🧠 Planner, Notes & Personal Labs</h3>
+      <ul>
+        <li><b>Smart Daily Planner</b> auto-detects school days, holidays, and exam days, and schedules priority chapters for you.</li>
+        <li><b>Knowledge Lab</b> turns your notes into a visual mind-map and quick 3D flip flashcards.</li>
+        <li><b>White Room Mode</b> (press <code>F</code>) locks out distractions for pure deep work, plus built-in Training & Project trackers.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
 ---
 
-### 5. Command Center, Planner, Knowledge Graph & Training Lab
-- **Command Center (Dashboard)**: Live Mathematical Discipline Score (`0–100`), Endel-inspired circadian energy phase indicator, Sunsama-style daily workload capacity meter, Non-Negotiable Directives, and Exam Countdown.
-- **Planner & Calendar**: Automatic School / Holiday / Exam day detection, Indian holiday calendar intelligence, and 1-click sync of priority CBSE chapters directly into today's study blocks.
-- **Knowledge Lab**: Interactive SVG Knowledge Graph linking concepts alongside Anki-style 3D flip active-recall review cards.
-- **Training, Strategy & Project Labs**: Whoop-inspired recovery/strain tracking with bilateral martial arts (Left Hand / Right Hand) technique drills, daily logic & strategic case reviews, and personal project boards.
+## 📅 CBSE 2027 Exam Countdown & Streams
+
+Pick your class and stream during setup—or change it anytime in **Settings**:
+
+| Preset / Track | Included Subjects |
+| :--- | :--- |
+| **Class 12 · PCM + PE** *(Default)* | Physics (`042`) · Chemistry (`043`) · Maths (`041`) · English (`301`) · **Physical Education (`048`)** |
+| **Class 12 · PCM + CS** | Physics (`042`) · Chemistry (`043`) · Maths (`041`) · English (`301`) · Computer Science (`083`) |
+| **Class 12 · PCB + PE** | Physics (`042`) · Chemistry (`043`) · Biology (`044`) · English (`301`) · Physical Education (`048`) |
+| **Class 12 · Commerce + PE** | Accountancy (`055`) · Economics (`030`) · Business Studies (`054`) · English (`301`) · Physical Education (`048`) |
+| **Class 10 · Core** | Maths (`041`) · Science (`086`) · Social Science (`087`) · English (`184`) · Hindi (`002`) |
+
+> ✨ You can also toggle individual subjects on or off to match your exact school combination.
 
 ---
 
-## Technology Stack
+## 🎧 Focus Lab & Lofi Radio
 
-| Layer | Technology |
-|---|---|
-| **Framework** | React 19 + TypeScript (Strict Mode) |
-| **Animation & UI** | Framer Motion (`motion/react`) + Custom Animate UI Primitives (`SlidingNumber`, `AnimatedTabs`, `AnimatedCheckbox`, `SpotlightSurface`) |
-| **Build Tool** | Vite 6 |
-| **Styling** | Tailwind CSS v4 (Obsidian `#090a0f` / `#11131b` + White Room Monochrome) |
-| **Typography** | `Plus Jakarta Sans` (UI) + `JetBrains Mono` `tabular-nums` (Live Timers & Telemetry) |
-| **Local Database** | IndexedDB (Native Schema v4 · 24 Stores) |
-| **Audio & Streaming** | Web Audio API Procedural Engine + Embedded YouTube Lofi Girl Live Radio |
-| **Icons** | Lucide React |
+Stay locked in without opening ten different tabs:
+
+1. **Choose a Timer Preset** — `50/10 × 3` (Universal Focus), `25/5` (Classic), `90/15` (Deep Work), or build your own custom cycle.
+2. **Pick Your Soundtrack** — Tune into the built-in **Lofi Girl 24/7 Live Stream**, play offline ambient sounds (Rain, Forest, Ocean, Brown Noise, 40 Hz Focus Beats), or load your own music files.
+3. **Enter White Room Mode** — Hit `F` for a clean fullscreen focus screen that tracks pauses and helps you finish what you started.
 
 ---
 
-## Getting Started
+## 🔒 Your Data, Your Rules
 
-### Prerequisites
-- Node.js 18+ or 20+
-- npm, bun, yarn, or pnpm
-
-### Installation
-
-1. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-2. **Launch the development server**:
-   ```bash
-   npm run dev
-   ```
-   Open `http://localhost:3000` in your browser.
-
-3. **Type-check & Production Build**:
-   ```bash
-   npm run lint
-   npm run build
-   ```
+- **100% Offline & Local** — Every task, chapter, and study session stays on your device in your browser's local database. No login, no tracking, no cloud lock-in.
+- **1-Click Backup & Restore** — Export your entire workspace as a `.json` file from Settings and restore it anytime.
+- **Instant Log Out & Wipe** — Want a completely clean slate? Use **Log Out & Delete All Data** in Settings (with 2-step confirmation) to wipe everything and start fresh.
 
 ---
 
-## Keyboard Shortcuts
+## 🚀 Quick Start
 
-| Shortcut | Action |
-|---|---|
-| `⌘K` / `Ctrl+K` | Open Global Command Palette |
-| `Space` | Start / Pause Focus Timer (in Focus Lab) |
-| `F` | Toggle Fullscreen Focus Environment |
-| `Esc` | Exit Fullscreen Focus Environment / Modals |
-| `S` | Skip to Next Focus Block |
-| `R` | Reset Current Focus Session |
-| `M` | Mute / Unmute Procedural Audio |
-| `N` | Next Procedural Audio Track |
+Get Study Arc running locally in **3 simple steps** (requires [Node.js 18+](https://nodejs.org/)):
+
+```bash
+# 1. Install packages
+npm install
+
+# 2. Start the app
+npm run dev
+```
+
+Now open **`http://localhost:3000`** in your browser and set up your study profile!
+
+<details>
+<summary><b>📦 Production Build & Type Check Commands</b></summary>
+
+```bash
+# Check for TypeScript errors
+npm run lint
+
+# Build for production
+npm run build
+```
+
+</details>
 
 ---
 
-## Philosophy
+## ⌨️ Keyboard Shortcuts
 
-> *"Motivation is transient; discipline is algorithmic. Build an environment where distraction is difficult and execution is inevitable."*
+| Key | What it does |
+| :---: | :--- |
+| `Ctrl + K` / `⌘ + K` | Open quick Command Palette (jump anywhere fast) |
+| `Space` | Start or pause Focus Timer |
+| `F` | Enter / exit Fullscreen Focus Mode |
+| `Esc` | Close fullscreen or popups |
+| `S` | Skip to next timer block |
+| `R` | Reset current focus session |
+| `M` | Mute / unmute background sound |
+| `N` | Switch to next ambient sound track |
 
-Study Arc strips away noisy gamification in favor of crisp analytical clarity, live temporal awareness, and total ownership of your academic and personal execution.
+---
+
+<details>
+<summary><b>🛠️ Under the Hood (Tech Stack for Developers)</b></summary>
+
+<br />
+
+| Layer | Built With |
+| :--- | :--- |
+| **Frontend** | React 19 + TypeScript (Strict Mode) |
+| **Motion & UI** | Framer Motion (`motion/react`) + Custom Animate UI (`SlidingNumber`, `AnimatedTabs`, `SpotlightSurface`) |
+| **Styling** | Tailwind CSS v4 (Obsidian Dark + White Room Monochrome) |
+| **Typography** | `Plus Jakarta Sans` + `JetBrains Mono` (`tabular-nums`) |
+| **Storage** | Native Browser IndexedDB (24 local stores — zero backend needed) |
+| **Audio** | Web Audio API Procedural Sound Engine + YouTube Live Embed |
+| **Build & PWA** | Vite 6 + `vite-plugin-pwa` + Lucide Icons |
+
+</details>
+
+---
+
+<div align="center">
+
+**Built for focused students who choose daily consistency over last-minute panic.**
+
+🌐 **English** &nbsp;·&nbsp; [हिंदी में पढ़ें](./README.hi.md) &nbsp;·&nbsp; [Hinglish mein padhein](./README.hinglish.md)
+
+</div>

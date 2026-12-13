@@ -199,7 +199,7 @@ const MainLayout: React.FC = () => {
           onOpenFeatureCompendium={() => setIsFeatureCompendiumOpen(true)}
         />
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 lg:py-8 pb-24 lg:pb-14 overflow-x-hidden">
+        <main className="flex-1 min-w-0 px-3.5 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-8 pb-20 md:pb-10 overflow-x-hidden">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeView}
@@ -240,7 +240,12 @@ const MainLayout: React.FC = () => {
         </main>
       </div>
 
-      <BottomNav onNewTask={() => handleOpenNewTask()} />
+      <BottomNav
+        onNewTask={() => handleOpenNewTask()}
+        onOpenQuickCapture={() => setIsQuickCaptureOpen(true)}
+        onOpenMorningBrief={() => setIsMorningBriefOpen(true)}
+        onOpenNightReport={() => setIsNightReportOpen(true)}
+      />
 
       {showFirstRun && <FirstRunModal />}
 

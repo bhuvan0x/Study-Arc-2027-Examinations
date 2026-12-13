@@ -124,6 +124,7 @@ interface AnimatedTabsProps<T extends string> {
   layoutId: string;
   whiteRoomMode?: boolean;
   className?: string;
+  fullWidth?: boolean;
 }
 
 export function AnimatedTabs<T extends string>({
@@ -133,11 +134,14 @@ export function AnimatedTabs<T extends string>({
   layoutId,
   whiteRoomMode = false,
   className = '',
+  fullWidth = false,
 }: AnimatedTabsProps<T>) {
   return (
     <div
       role="tablist"
-      className={`inline-flex items-center gap-1 p-1 rounded-xl border overflow-x-auto max-w-full ${
+      className={`${
+        fullWidth ? 'flex w-full' : 'inline-flex max-w-full'
+      } items-center gap-1 p-1 rounded-xl border overflow-x-auto no-scrollbar ${
         whiteRoomMode
           ? 'bg-neutral-950 border-neutral-800'
           : 'bg-[#11131b] border-white/[0.07]'
@@ -151,7 +155,9 @@ export function AnimatedTabs<T extends string>({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(opt.value)}
-            className={`relative px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 ${
+            className={`relative ${
+              fullWidth ? 'flex-1 justify-center' : ''
+            } px-3 sm:px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-[34px] rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 ${
               isActive
                 ? whiteRoomMode
                   ? 'text-black'

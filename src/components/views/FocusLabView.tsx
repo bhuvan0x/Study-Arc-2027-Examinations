@@ -110,26 +110,27 @@ export const FocusLabView: React.FC = () => {
   ]);
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
+    <div className="space-y-4 sm:space-y-6 max-w-6xl mx-auto pb-8 sm:pb-12">
       {/* Clean Header */}
       <MotionEffect delay={0}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-white">Focus Lab</h1>
-            <p className="text-xs text-slate-400 mt-1">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">Focus Lab</h1>
+            <p className="hidden sm:block text-xs text-slate-400 mt-1">
               Deep concentration timer, Lofi Girl YouTube live radio, procedural soundscapes, and session history
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => requestNotificationPermission()}
-              className={`px-3 h-9 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+              className={`px-2.5 sm:px-3 h-9 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
                 browserNotifications
                   ? 'bg-violet-500/12 border-violet-500/30 text-violet-300'
                   : 'bg-white/[0.03] border-white/[0.07] text-slate-400 hover:text-white'
               }`}
               title={browserNotifications ? 'Browser notifications active' : 'Enable browser notifications'}
+              aria-label="Toggle browser notifications"
             >
               {browserNotifications ? (
                 <Bell className="w-3.5 h-3.5" />
@@ -143,19 +144,19 @@ export const FocusLabView: React.FC = () => {
 
             <button
               onClick={() => toggleFocusEnvironment(true)}
-              className="px-3.5 h-9 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-slate-100 text-xs font-medium flex items-center gap-1.5 transition-colors"
+              className="px-3 sm:px-3.5 h-9 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-slate-100 text-xs font-medium flex items-center gap-1.5 transition-colors"
               title="Fullscreen Focus Environment (F)"
             >
               <Maximize2 className="w-3.5 h-3.5 text-violet-400" />
               <span>Fullscreen</span>
-              <kbd className="hidden sm:inline text-[10px] font-mono text-slate-500 ml-1">F</kbd>
+              <kbd className="hidden md:inline text-[10px] font-mono text-slate-500 ml-1">F</kbd>
             </button>
           </div>
         </div>
       </MotionEffect>
 
-      {/* Endel-Inspired Adaptive Soundscape Hint */}
-      <MotionEffect delay={0.04}>
+      {/* Endel-Inspired Adaptive Soundscape Hint (Tablet & Desktop only to keep mobile focused) */}
+      <MotionEffect delay={0.04} className="hidden sm:block">
         <div
           className={`rounded-2xl border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 ${
             whiteRoomMode
@@ -183,23 +184,25 @@ export const FocusLabView: React.FC = () => {
       </MotionEffect>
 
       {/* Animate UI Spring Tabs */}
-      <MotionEffect delay={0.07}>
+      <MotionEffect delay={0.06}>
         <AnimatedTabs<TabType>
           layoutId="focus-lab-tabs"
           value={activeTab}
           onChange={setActiveTab}
           whiteRoomMode={whiteRoomMode}
+          fullWidth
+          className="sm:w-auto sm:inline-flex"
           options={[
-            { value: 'TIMER', label: 'Active Timer', icon: <Crosshair className="w-3.5 h-3.5" /> },
-            { value: 'PRESETS', label: 'Presets & Builder', icon: <Sliders className="w-3.5 h-3.5" /> },
-            { value: 'AUDIO', label: 'Audio Lab', icon: <Music className="w-3.5 h-3.5" /> },
+            { value: 'TIMER', label: 'Timer', icon: <Crosshair className="w-3.5 h-3.5" /> },
+            { value: 'PRESETS', label: 'Presets', icon: <Sliders className="w-3.5 h-3.5" /> },
+            { value: 'AUDIO', label: 'Audio', icon: <Music className="w-3.5 h-3.5" /> },
             { value: 'HISTORY', label: 'History', icon: <BarChart2 className="w-3.5 h-3.5" /> },
           ]}
         />
       </MotionEffect>
 
       {/* Persistent YouTube Lofi Girl Live Radio + Live Numbering Telemetry */}
-      <MotionEffect delay={0.09}>
+      <MotionEffect delay={0.08}>
         <LofiLiveStreamPlayer expandedByDefault={activeTab === 'AUDIO'} />
       </MotionEffect>
 
@@ -211,7 +214,7 @@ export const FocusLabView: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.15 }}
-          className="py-1"
+          className="py-0.5"
         >
           {activeTab === 'TIMER' && (
             <TimerDisplay

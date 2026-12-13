@@ -140,41 +140,43 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ onOpenTaskModal }) => 
     : 'bg-[#11131b] border-white/[0.07]';
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 max-w-6xl mx-auto">
       {/* Header & Date Navigator */}
       <MotionEffect delay={0}>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="inline-flex items-center rounded-xl border border-white/[0.08] bg-white/[0.02] p-0.5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+            <div className="inline-flex items-center self-start rounded-xl border border-white/[0.08] bg-white/[0.02] p-0.5">
               <button
                 onClick={() => setCurrentDate(addDaysToDate(currentDate, -1))}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors"
+                className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors"
                 title="Previous day"
+                aria-label="Previous day"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setCurrentDate(getTodayDateString())}
-                className="px-2.5 py-1 text-xs font-medium text-slate-200 hover:text-white transition-colors"
+                className="px-3 h-9 sm:h-8 text-xs font-medium text-slate-200 hover:text-white transition-colors"
               >
                 Today
               </button>
               <button
                 onClick={() => setCurrentDate(addDaysToDate(currentDate, 1))}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors"
+                className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors"
                 title="Next day"
+                aria-label="Next day"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            <div>
-              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-white truncate">
                 {formatDateDisplay(currentDate)}
               </h1>
               <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
                 {tasks.length} blocks · {formatMinutes(totalPlannedMinutes)} planned ·{' '}
-                {disciplineBreakdown.completedTasks} completed
+                {disciplineBreakdown.completedTasks} done
               </p>
             </div>
           </div>
@@ -184,6 +186,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ onOpenTaskModal }) => 
             value={currentDayType}
             onChange={(val) => setDayTypeOverride(val)}
             whiteRoomMode={whiteRoomMode}
+            fullWidth
+            className="sm:w-auto sm:inline-flex"
             options={[
               { value: 'SCHOOL', label: 'School Day' },
               { value: 'HOLIDAY', label: 'Holiday' },
@@ -195,19 +199,19 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ onOpenTaskModal }) => 
 
       {/* Sunsama-Inspired Workload Capacity Strip */}
       <MotionEffect delay={0.05}>
-        <div className={`rounded-2xl border p-5 ${surfaceClass}`}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+        <div className={`rounded-2xl border p-4 sm:p-5 ${surfaceClass}`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <CalendarClock className="w-4 h-4 text-sky-400 shrink-0" />
-              <div className="text-sm text-slate-200">
+              <div className="text-xs sm:text-sm text-slate-200">
                 <span className="font-mono tabular-nums font-semibold text-white">
                   {budget.plannedHours}h
                 </span>{' '}
-                <span className="text-slate-400">scheduled of</span>{' '}
+                <span className="text-slate-400">of</span>{' '}
                 <span className="font-mono tabular-nums font-semibold text-white">
                   {budget.targetHours}h
                 </span>{' '}
-                <span className="text-slate-400">daily budget</span>
+                <span className="text-slate-400">budget</span>
               </div>
               <span className="text-slate-600">·</span>
               <span
@@ -220,7 +224,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ onOpenTaskModal }) => 
                 }`}
               >
                 {budget.status === 'OVERBOOKED'
-                  ? `Overbooked by ${budget.overbookedMinutes}m`
+                  ? `Over by ${budget.overbookedMinutes}m`
                   : budget.status === 'STRETCH'
                   ? 'Stretch load'
                   : 'Balanced'}
@@ -230,9 +234,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ onOpenTaskModal }) => 
             {incompleteTasks.length > 0 && (
               <button
                 onClick={handleDeferUnfinished}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors shrink-0 self-start sm:self-auto"
               >
-                <span>Defer {incompleteTasks.length} unfinished to tomorrow</span>
+                <span>Defer {incompleteTasks.length} to tomorrow</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}

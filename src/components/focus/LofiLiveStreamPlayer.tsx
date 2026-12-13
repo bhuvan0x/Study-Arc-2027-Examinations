@@ -13,6 +13,8 @@ import {
   Volume2,
   Flame,
   Calendar,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 const LOFI_VIDEO_ID = 'rFZHOHl-L8A';
@@ -31,13 +33,15 @@ export const LofiLiveStreamPlayer: React.FC<LofiLiveStreamPlayerProps> = ({
 
   const [isStreamActive, setIsStreamActive] = useState(false);
   const [isVideoExpanded, setIsVideoExpanded] = useState(expandedByDefault);
+  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(expandedByDefault);
   const [streamSeconds, setStreamSeconds] = useState(0);
   const [now, setNow] = useState(() => new Date());
 
-  // Automatically expand video when user switches to Audio Lab tab (if desired)
+  // Automatically expand video when user switches to Audio Lab tab
   useEffect(() => {
     if (expandedByDefault) {
       setIsVideoExpanded(true);
+      setMobileDetailsOpen(true);
     }
   }, [expandedByDefault]);
 
@@ -54,7 +58,6 @@ export const LofiLiveStreamPlayer: React.FC<LofiLiveStreamPlayerProps> = ({
 
   const handleToggleStream = () => {
     if (!isStreamActive) {
-      // Pause procedural audio if active so streams don't overlap
       if (isPlayingAudio) {
         togglePlayAudio();
       }
@@ -83,7 +86,7 @@ export const LofiLiveStreamPlayer: React.FC<LofiLiveStreamPlayerProps> = ({
       label: 'Stream Time',
       icon: <Volume2 className="w-3.5 h-3.5 text-violet-400" />,
       content: (
-        <div className="flex items-center font-mono text-lg sm:text-xl font-semibold text-white tabular-nums">
+        <div className="flex items-center font-mono text-base sm:text-xl font-semibold text-white tabular-nums">
           <SlidingNumber number={streamHours} padStart />
           <span className="text-slate-500 mx-0.5">:</span>
           <SlidingNumber number={streamMins} padStart />
@@ -98,7 +101,7 @@ export const LofiLiveStreamPlayer: React.FC<LofiLiveStreamPlayerProps> = ({
       label: 'Live Clock',
       icon: <Clock className="w-3.5 h-3.5 text-sky-400" />,
       content: (
-        <div className="flex items-center font-mono text-lg sm:text-xl font-semibold text-slate-100 tabular-nums">
+        <div className="flex items-center font-mono text-base sm:text-xl font-semibold text-slate-100 tabular-nums">
           <SlidingNumber number={clockHours} padStart />
           <span className="text-slate-500 mx-0.5">:</span>
           <SlidingNumber number={clockMins} padStart />
@@ -113,7 +116,7 @@ export const LofiLiveStreamPlayer: React.FC<LofiLiveStreamPlayerProps> = ({
       label: 'Focus Cycle',
       icon: <Flame className="w-3.5 h-3.5 text-amber-400" />,
       content: (
-        <div className="flex items-baseline gap-1 font-mono text-lg sm:text-xl font-semibold text-slate-100 tabular-nums">
+        <div className="flex items-baseline gap-1 font-mono text-base sm:text-xl font-semibold text-slate-100 tabular-nums">
           <SlidingNumber number={currentBlockIndex + 1} padStart />
           <span className="text-xs text-slate-500">/</span>
           <SlidingNumber number={Math.max(1, blocks.length)} padStart />
@@ -126,7 +129,7 @@ export const LofiLiveStreamPlayer: React.FC<LofiLiveStreamPlayerProps> = ({
       label: 'Exam Days',
       icon: <Calendar className="w-3.5 h-3.5 text-emerald-400" />,
       content: (
-        <div className="flex items-baseline gap-1 font-mono text-lg sm:text-xl font-semibold text-emerald-300 tabular-nums">
+        <div className="flex items-baseline gap-1 font-mono text-base sm:text-xl font-semibold text-emerald-300 tabular-nums">
           <SlidingNumber number={academicMetrics.totalCalendarDays} />
           <span className="text-xs font-normal text-slate-400">days</span>
         </div>
@@ -136,39 +139,86 @@ export const LofiLiveStreamPlayer: React.FC<LofiLiveStreamPlayerProps> = ({
   ];
 
   return (
-    <SpotlightSurface whiteRoomMode={whiteRoomMode} className="p-5 sm:p-6 space-y-5">
-      {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
-        <div className="flex items-center gap-3 min-w-0">
-          <div
-            className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
-              isStreamActive
-                ? 'bg-rose-500/15 border-rose-500/40 text-rose-400'
-                : 'bg-violet-500/12 border-violet-500/30 text-violet-300'
-            }`}
-          >
-            <Radio className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm sm:text-base font-semibold text-white truncate">
-                Lofi Girl — YouTube Live Study Radio
-              </h2>
-              <span
-                className={`text-[11px] font-mono font-medium ${
-                  isStreamActive ? 'text-rose-400' : 'text-slate-500'
-                }`}
-              >
-                · {isStreamActive ? 'LIVE ON AIR' : 'READY'}
-              </span>
+    <SpotlightSurface whiteRoomMode={whiteRoomMode} className="p-3.5 sm:p-5 lg:p-6 space-y-3.5 sm:space-y-5">
+      {/* Header Row (Ultra-compact 1-row bar on phones; rich header on tablet/desktop) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:pb-4 sm:border-b sm:border-white/[0.06]">
+        <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                isStreamActive
+                  ? 'bg-rose-500/15 border-rose-500/40 text-rose-400'
+                  : 'bg-violet-500/12 border-violet-500/30 text-violet-300'
+              }`}
+            >
+              <Radio className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <p className="text-xs text-slate-400 mt-0.5 truncate">
-              24/7 beats to study &amp; relax · keeps playing across Focus Lab tabs
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h2 className="text-sm sm:text-base font-semibold text-white truncate">
+                  Lofi Girl Live
+                </h2>
+                <span
+                  className={`text-[11px] font-mono font-medium ${
+                    isStreamActive ? 'text-rose-400' : 'text-slate-500'
+                  }`}
+                >
+                  · {isStreamActive ? 'ON AIR' : 'READY'}
+                </span>
+              </div>
+              <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">
+                {isStreamActive ? (
+                  <span className="font-mono tabular-nums text-slate-300">
+                    {String(streamHours).padStart(2, '0')}:{String(streamMins).padStart(2, '0')}:
+                    {String(streamSecs).padStart(2, '0')} · 24/7 study radio
+                  </span>
+                ) : (
+                  '24/7 beats to study & relax'
+                )}
+              </p>
+            </div>
+          </div>
+
+          {/* Phone Quick Controls Right Side */}
+          <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleStream}
+              className={`px-3 h-9 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                isStreamActive
+                  ? 'bg-rose-500/15 border border-rose-500/40 text-rose-200'
+                  : 'bg-violet-600 text-white'
+              }`}
+            >
+              {isStreamActive ? (
+                <>
+                  <Square className="w-3 h-3 fill-current" />
+                  <span>Stop</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3 h-3 fill-current" />
+                  <span>Play</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileDetailsOpen((prev) => !prev)}
+              className="w-9 h-9 rounded-lg bg-white/[0.04] border border-white/[0.08] text-slate-300 flex items-center justify-center"
+              aria-label={mobileDetailsOpen ? 'Collapse radio details' : 'Expand radio details'}
+            >
+              {mobileDetailsOpen ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        {/* Tablet & Desktop Controls */}
+        <div className="hidden sm:flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleToggleStream}
@@ -200,12 +250,12 @@ export const LofiLiveStreamPlayer: React.FC<LofiLiveStreamPlayerProps> = ({
             {isVideoExpanded ? (
               <>
                 <Minimize2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Audio Only</span>
+                <span>Audio Only</span>
               </>
             ) : (
               <>
                 <Maximize2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Show Video</span>
+                <span>Show Video</span>
               </>
             )}
           </button>
@@ -223,28 +273,62 @@ export const LofiLiveStreamPlayer: React.FC<LofiLiveStreamPlayerProps> = ({
         </div>
       </div>
 
-      {/* Live Numbering Telemetry Strip (01 – 04 with Animated SlidingNumber) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {liveMetrics.map((item) => (
-          <div
-            key={item.index}
-            className={`rounded-xl border px-3.5 py-3 transition-colors ${
-              whiteRoomMode
-                ? 'bg-black border-neutral-800'
-                : 'bg-[#090a0f]/80 border-white/[0.07]'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2 mb-1.5">
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                {item.icon}
-                <span>{item.label}</span>
+      {/* Live Numbering Telemetry Strip (Always visible on sm+; toggleable on phones so Timer stays above the fold) */}
+      <div className={`${mobileDetailsOpen ? 'block' : 'hidden'} sm:block space-y-3`}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+          {liveMetrics.map((item) => (
+            <div
+              key={item.index}
+              className={`rounded-xl border px-3 py-2.5 sm:px-3.5 sm:py-3 transition-colors ${
+                whiteRoomMode
+                  ? 'bg-black border-neutral-800'
+                  : 'bg-[#090a0f]/80 border-white/[0.07]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 truncate">
+                  {item.icon}
+                  <span className="truncate">{item.label}</span>
+                </div>
+                <span className="text-[10px] font-mono text-slate-600">{item.index}</span>
               </div>
-              <span className="text-[10px] font-mono text-slate-600">{item.index}</span>
+              {item.content}
+              <div className="text-[10px] sm:text-[11px] text-slate-500 mt-1 truncate">
+                {item.sub}
+              </div>
             </div>
-            {item.content}
-            <div className="text-[11px] text-slate-500 mt-1 truncate">{item.sub}</div>
-          </div>
-        ))}
+          ))}
+        </div>
+
+        {/* Phone Video / YouTube Controls inside expanded drawer */}
+        <div className="flex sm:hidden items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsVideoExpanded((prev) => !prev)}
+            className="flex-1 h-9 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs font-medium text-slate-300 flex items-center justify-center gap-1.5"
+          >
+            {isVideoExpanded ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5" />
+                <span>Audio Only</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>Show Video</span>
+              </>
+            )}
+          </button>
+          <a
+            href={LOFI_WATCH_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="h-9 px-3 rounded-lg bg-white/[0.03] border border-white/[0.07] text-slate-300 flex items-center gap-1.5 text-xs"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>YouTube</span>
+          </a>
+        </div>
       </div>
 
       {/* Embedded YouTube Lofi Girl Player (stays mounted when active so Audio-Only works seamlessly) */}
@@ -262,7 +346,7 @@ export const LofiLiveStreamPlayer: React.FC<LofiLiveStreamPlayerProps> = ({
             allowFullScreen
           />
         </div>
-      ) : isVideoExpanded ? (
+      ) : isVideoExpanded && mobileDetailsOpen ? (
         <div
           onClick={handleToggleStream}
           role="button"
@@ -273,14 +357,14 @@ export const LofiLiveStreamPlayer: React.FC<LofiLiveStreamPlayerProps> = ({
               handleToggleStream();
             }
           }}
-          className={`rounded-xl border border-dashed p-6 sm:p-8 text-center cursor-pointer transition-colors ${
+          className={`rounded-xl border border-dashed p-5 sm:p-8 text-center cursor-pointer transition-colors ${
             whiteRoomMode
               ? 'bg-black border-neutral-800 hover:border-neutral-600'
               : 'bg-[#090a0f]/60 border-white/[0.1] hover:border-violet-500/40'
           }`}
         >
-          <div className="w-11 h-11 rounded-full bg-violet-600/20 border border-violet-500/40 text-violet-300 flex items-center justify-center mx-auto mb-3">
-            <Play className="w-5 h-5 fill-current ml-0.5" />
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-violet-600/20 border border-violet-500/40 text-violet-300 flex items-center justify-center mx-auto mb-2.5">
+            <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current ml-0.5" />
           </div>
           <div className="text-sm font-medium text-white">
             Start Lofi Girl YouTube Live Stream

@@ -110,15 +110,15 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = ({
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 max-w-4xl mx-auto">
       {/* Top Protocol Status Header */}
-      <div className={`p-4 rounded-lg border flex flex-wrap items-center justify-between gap-4 ${
+      <div className={`px-3.5 py-3 sm:p-4 rounded-xl border flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 ${
         whiteRoomMode
           ? 'bg-neutral-950 border-neutral-800'
           : 'bg-[#0b0d18]/90 border-slate-800'
       }`}>
-        <div className="flex items-center gap-3">
-          <span className={`w-2.5 h-2.5 rounded-full ${
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap min-w-0">
+          <span className={`w-2 h-2 rounded-full shrink-0 ${
             timerStatus === 'RUNNING'
               ? 'bg-violet-400 animate-pulse'
               : timerStatus === 'BREAK'
@@ -127,31 +127,31 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = ({
               ? 'bg-amber-400'
               : 'bg-slate-600'
           }`} />
-          <div className="font-mono text-xs font-bold tracking-wider text-slate-300">
-            PROTOCOL: <span className="text-white">{activePreset}</span>
+          <div className="font-mono text-xs font-semibold text-slate-300 truncate">
+            <span className="text-white">{activePreset}</span>
           </div>
           <span className="text-slate-600">·</span>
-          <div className="font-mono text-xs text-slate-400">
-            CYCLE {String(currentBlockIndex + 1).padStart(2, '0')} / {String(blocks.length).padStart(2, '0')}
+          <div className="font-mono text-xs text-slate-400 tabular-nums">
+            {String(currentBlockIndex + 1).padStart(2, '0')} / {String(blocks.length).padStart(2, '0')}
           </div>
           {linkedChapterId && (
-            <span className="text-[10px] px-2 py-0.5 rounded bg-violet-950/80 border border-violet-500 text-violet-300 font-mono font-bold">
-              CBSE SYLLABUS LINKED
+            <span className="hidden sm:inline text-[10px] px-2 py-0.5 rounded bg-violet-950/80 border border-violet-500 text-violet-300 font-mono font-bold">
+              CBSE LINKED
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => onOpenPresetBuilder()}
-            className="px-2.5 py-1 rounded text-xs font-mono font-bold border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 transition"
+            className="px-2.5 h-8 rounded-lg text-xs font-medium border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 transition"
           >
-            CONFIGURE PRESETS
+            Presets
           </button>
           <button
             onClick={() => toggleFocusEnvironment(true)}
             title="Enter Focus Environment (F)"
-            className="p-1.5 rounded text-xs font-mono border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 transition flex items-center gap-1"
+            className="hidden sm:flex px-2.5 h-8 rounded-lg text-xs font-mono border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 transition items-center gap-1"
           >
             <Maximize2 className="w-3.5 h-3.5" />
             <span className="text-[10px]">ENV [F]</span>
@@ -160,7 +160,7 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = ({
       </div>
 
       {/* Main Focus Chamber Card */}
-      <div className={`p-8 sm:p-12 rounded-xl border text-center relative overflow-hidden transition-all ${
+      <div className={`p-4 sm:p-8 lg:p-10 rounded-2xl border text-center relative overflow-hidden transition-all ${
         whiteRoomMode
           ? 'bg-black border-neutral-800 text-white'
           : 'bg-[#090b14] border-slate-800 text-slate-100 shadow-[0_4px_30px_rgba(0,0,0,0.5)]'
@@ -171,9 +171,9 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = ({
         )}
 
         {/* Objective Display */}
-        <div className="relative z-10 max-w-xl mx-auto mb-6">
-          <div className="text-[11px] font-mono tracking-widest text-slate-400 uppercase mb-1">
-            TARGET DIRECTIVE
+        <div className="relative z-10 max-w-xl mx-auto mb-3 sm:mb-6">
+          <div className="text-[11px] font-medium text-slate-500 mb-1">
+            Focus objective
           </div>
           {isEditingObjective ? (
             <div className="flex items-center justify-center gap-2">
@@ -182,14 +182,14 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = ({
                 value={objectiveInput}
                 onChange={(e) => setObjectiveInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSaveObjective()}
-                className="px-3 py-1.5 bg-slate-950 border border-violet-500 rounded font-mono text-sm text-white w-full max-w-md focus:outline-none"
+                className="px-3 py-2 bg-slate-950 border border-violet-500 rounded-lg text-sm text-white w-full max-w-md focus:outline-none"
                 autoFocus
               />
               <button
                 onClick={handleSaveObjective}
-                className="px-3 py-1.5 rounded bg-violet-600 text-white font-mono text-xs font-bold"
+                className="px-3.5 h-9 rounded-lg bg-violet-600 text-white text-xs font-medium shrink-0"
               >
-                SAVE
+                Save
               </button>
             </div>
           ) : (
@@ -198,10 +198,10 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = ({
                 setObjectiveInput(sessionObjective);
                 setIsEditingObjective(true);
               }}
-              title="Click to edit objective"
-              className="text-base sm:text-lg font-bold tracking-wide text-slate-200 hover:text-white cursor-pointer px-4 py-1.5 rounded hover:bg-slate-900/60 transition inline-block border border-transparent hover:border-slate-800 font-mono"
+              title="Tap to edit objective"
+              className="text-sm sm:text-lg font-semibold text-slate-200 hover:text-white cursor-pointer px-3 py-1 rounded-lg hover:bg-slate-900/60 transition inline-block max-w-full truncate"
             >
-              {sessionObjective || 'Unspecified Objective'}
+              {sessionObjective || 'Tap to set focus objective'}
             </div>
           )}
         </div>
@@ -216,7 +216,7 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = ({
         </div>
 
         {/* Centerpiece Circular Ring Timer HUD */}
-        <div className="relative z-10 my-2 flex justify-center">
+        <div className="relative z-10 my-1 sm:my-2 flex justify-center">
           <CircularTimerRing
             secondsRemaining={secondsRemaining}
             totalBlockSeconds={totalBlockSeconds}
@@ -230,36 +230,37 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = ({
 
         {/* Next Block Teaser */}
         {nextBlock && (
-          <div className="relative z-10 text-[11px] font-mono text-slate-400 mb-6">
-            NEXT STAGE: <span className="text-slate-200 uppercase font-semibold">{nextBlock.label} ({nextBlock.durationMinutes}M)</span>
+          <div className="relative z-10 text-xs text-slate-400 mb-4 sm:mb-6">
+            Up next: <span className="text-slate-200 font-medium">{nextBlock.label} ({nextBlock.durationMinutes}m)</span>
           </div>
         )}
 
-        {/* Main Controls Row */}
-        <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-4 border-t border-slate-800/80 max-w-md mx-auto">
+        {/* Main Controls Row (44px+ touch targets on mobile) */}
+        <div className="relative z-10 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-4 border-t border-slate-800/80 max-w-md mx-auto">
           {timerStatus === 'IDLE' ? (
             <button
               onClick={() => startSession()}
-              className="px-8 py-3 rounded-lg font-mono text-sm font-bold bg-violet-600 hover:bg-violet-500 text-white flex items-center gap-2 transition shadow-[0_0_20px_rgba(139,92,246,0.3)]"
+              className="w-full sm:w-auto px-7 h-11 rounded-xl text-sm font-semibold bg-violet-600 hover:bg-violet-500 text-white flex items-center justify-center gap-2 transition shadow-[0_0_20px_rgba(139,92,246,0.3)]"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>ENGAGE FOCUS [SPACE]</span>
+              <span>Start Focus</span>
+              <span className="hidden sm:inline text-xs opacity-75 font-mono">[Space]</span>
             </button>
           ) : timerStatus === 'RUNNING' || timerStatus === 'BREAK' ? (
             <button
               onClick={handlePauseClick}
-              className="px-6 py-2.5 rounded-lg font-mono text-xs font-bold border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 flex items-center gap-2 transition"
+              className="flex-1 sm:flex-initial px-5 h-11 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 flex items-center justify-center gap-2 transition"
             >
               <Pause className="w-4 h-4" />
-              <span>PAUSE [SPACE]</span>
+              <span>Pause</span>
             </button>
           ) : (
             <button
               onClick={resumeSession}
-              className="px-6 py-2.5 rounded-lg font-mono text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white flex items-center gap-2 transition"
+              className="flex-1 sm:flex-initial px-5 h-11 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white flex items-center justify-center gap-2 transition"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>RESUME [SPACE]</span>
+              <span>Resume</span>
             </button>
           )}
 
@@ -268,24 +269,25 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = ({
               <button
                 onClick={skipBlock}
                 title="Skip Block (S)"
-                className="px-4 py-2.5 rounded-lg font-mono text-xs font-bold border border-slate-800 bg-slate-950 hover:bg-slate-900 text-slate-300 flex items-center gap-1.5 transition"
+                className="px-4 h-11 rounded-xl text-xs font-semibold border border-slate-800 bg-slate-950 hover:bg-slate-900 text-slate-300 flex items-center gap-1.5 transition"
               >
                 <SkipForward className="w-3.5 h-3.5" />
-                <span>SKIP [S]</span>
+                <span>Skip</span>
               </button>
 
               <button
                 onClick={onOpenReviewModal}
-                className="px-5 py-2.5 rounded-lg font-mono text-xs font-bold border border-emerald-600/80 bg-emerald-950/40 hover:bg-emerald-900/40 text-emerald-300 flex items-center gap-1.5 transition"
+                className="px-4 h-11 rounded-xl text-xs font-semibold border border-emerald-600/80 bg-emerald-950/40 hover:bg-emerald-900/40 text-emerald-300 flex items-center gap-1.5 transition"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>COMPLETE</span>
+                <span>Complete</span>
               </button>
 
               <button
                 onClick={resetSession}
                 title="Reset (R)"
-                className="p-2.5 rounded-lg font-mono text-xs border border-slate-800 bg-slate-950 hover:bg-slate-900 text-slate-400 hover:text-slate-200 transition"
+                aria-label="Reset timer"
+                className="w-11 h-11 rounded-xl border border-slate-800 bg-slate-950 hover:bg-slate-900 text-slate-400 hover:text-slate-200 flex items-center justify-center transition"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
