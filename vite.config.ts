@@ -11,7 +11,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg', 'study-arc-logo.svg'],
+        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg', 'study-arc-logo.svg', 'social-preview.png'],
         manifest: {
           id: '/',
           name: 'Study Arc — Discipline & CBSE Command Center',
